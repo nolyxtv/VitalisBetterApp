@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Live } from "@/lib/hooks/live";
 import { usualLines } from "@/lib/lines";
 import { lineLink, stopLink } from "@/lib/links";
@@ -14,6 +14,21 @@ export function Badge({ line }: { line: Line }) {
       <span className="sr">Ligne </span>
       {line.short}
     </span>
+  );
+}
+
+/** Bandeau de tête sur toute la largeur, aux couleurs de l'app ou d'une ligne. */
+export function Banner({ children, line, route }: { children: ReactNode; line?: Line; route?: boolean }) {
+  return (
+    <div className="banner" style={line && ({ "--banner": line.color, "--on-banner": line.text } as CSSProperties)}>
+      {route && (
+        <svg className="route" viewBox="0 0 400 200" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+          <path d="M-20 172H150q26 0 44-18L278 70q18-18 44-18H420" />
+          <circle cx="92" cy="172" r="7" /><circle cx="236" cy="112" r="7" /><circle cx="346" cy="52" r="7" />
+        </svg>
+      )}
+      <div className="banner-in">{children}</div>
+    </div>
   );
 }
 
@@ -62,6 +77,27 @@ function detail(d: Departure, now: number) {
   if (late >= 1) return `${clock(d.expected)}, retard ${late} min`;
   if (late <= -1) return `${clock(d.expected)}, avance ${-late} min`;
   return `${clock(d.expected)}, à l'heure`;
+}
+
+/** Prochain passage, présenté comme la girouette d'un bus. */
+export function NextBus({ d, network, now }: { d: Departure; network: Network; now: number }) {
+  const line = network.lines[d.line];
+  return (
+    <Link className={`sign ${d.live ? "is-live" : ""}`} href={lineLink(line.slug, d.headsign)}>
+      <Badge line={line} />
+      <span className="sign-to">
+        <span className="sr">Prochain bus : </span>
+        <strong>{d.headsign}</strong>
+        <small>
+          {d.live && <><i className="dot" /><span className="sr">En direct, </span></>}
+          {dayKey(d.expected) !== dayKey(now) && "Demain · "}
+          {detail(d, now)}
+          {d.onDemand && " · sur réservation"}
+        </small>
+      </span>
+      <Wait d={d} now={now} />
+    </Link>
+  );
 }
 
 export function Departures({ list, network, now }: { list: Departure[]; network: Network; now: number }) {

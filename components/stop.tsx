@@ -7,7 +7,7 @@ import { useFavorites } from "@/lib/hooks/device";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
 import { departures } from "@/lib/schedule";
-import { Alerts, Badge, Departures, Expired, Failed, LiveState, Loading, Notice, Phone } from "./ui";
+import { Alerts, Badge, Banner, Departures, Expired, Failed, LiveState, Loading, NextBus, Notice, Phone } from "./ui";
 
 export function StopPage() {
   const slug = useSearchParams().get("id") ?? "";
@@ -34,6 +34,9 @@ function StopView({ slug }: { slug: string }) {
   const lines = [...new Set(all?.map((d) => d.line))].sort((a, b) => a - b);
   const wanted = line !== undefined && lines.includes(line) ? line : undefined;
   const shown = all?.filter((d) => wanted === undefined || d.line === wanted);
+  // Le premier bus qui passe vraiment va sur la girouette, les autres dans la liste.
+  const next = shown?.find((d) => d.status === "ok");
+  const rest = shown?.filter((d) => d !== next) ?? [];
   const phones = [...new Set(shown?.filter((d) => d.onDemand).map((d) => network.lines[d.line].phone ?? ""))].filter(Boolean);
   const favorite = favorites.includes(slug);
   const ids = new Set(stop.lines.map((i) => network.lines[i].id));
@@ -42,20 +45,23 @@ function StopView({ slug }: { slug: string }) {
   return (
     <>
       <title>{`${stop.name} · Vitaapp`}</title>
-      <div className="title">
-        <h1>{stop.name}</h1>
-        <button className="star" aria-pressed={favorite} aria-label="Arrêt favori" onClick={() => toggle(slug)}>
-          <svg viewBox="0 0 24 24" width="28" height="28" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-            <path d="m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z" />
-          </svg>
-        </button>
-      </div>
-      <div className="actions">
-        <Link className="button" href={tripLink({ de: HERE, vers: slug })}>Y aller</Link>
-        <Link className="button" href={tripLink({ de: slug })}>Partir d'ici</Link>
-        <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
-      </div>
-      <LiveState live={live} />
+      <Banner>
+        <div className="title">
+          <h1>{stop.name}</h1>
+          <button className="star" aria-pressed={favorite} aria-label="Arrêt favori" onClick={() => toggle(slug)}>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z" />
+            </svg>
+          </button>
+        </div>
+        <div className="actions">
+          <Link className="button" href={tripLink({ de: HERE, vers: slug })}>Y aller</Link>
+          <Link className="button" href={tripLink({ de: slug })}>Partir d'ici</Link>
+          <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
+        </div>
+        <LiveState live={live} />
+        {next ? <NextBus d={next} network={network} now={now} /> : !shown && !times.error && <div className="sign" />}
+      </Banner>
       <Expired network={network} now={now} />
       <Alerts alerts={alerts} now={now} />
       {lines.length > 1 && (
@@ -69,8 +75,8 @@ function StopView({ slug }: { slug: string }) {
       {times.error ? <Failed retry={times.retry} />
         : !shown ? <Loading />
         : !shown.length ? <Notice>Aucun passage dans les 24 prochaines heures. Certains arrêts ne sont desservis qu'en période scolaire.</Notice>
-        : <Departures list={shown.slice(0, count)} network={network} now={now} />}
-      {shown && shown.length > count && <button className="button more" onClick={() => setCount(count + 20)}>Voir plus de passages</button>}
+        : rest.length > 0 && <Departures list={rest.slice(0, count)} network={network} now={now} />}
+      {rest.length > count && <button className="button more" onClick={() => setCount(count + 20)}>Voir plus de passages</button>}
       {phones.map((p) => (
         <p className="muted" key={p}>Passages sur réservation : <Phone number={p} /></p>
       ))}

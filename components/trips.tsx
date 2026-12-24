@@ -10,7 +10,7 @@ import { walkTime, type Place } from "@/lib/planner";
 import { clock, dayKey, dayStart, distance } from "@/lib/schedule";
 import { JourneyCard, minutes } from "./journey";
 import { StopPicker } from "./stop-picker";
-import { Expired, Failed, LiveState, Loading, Notice } from "./ui";
+import { Banner, Expired, Failed, LiveState, Loading, Notice } from "./ui";
 
 /** Le direct ne vaut que pour les départs proches. */
 const LIVE_SPAN = 2 * 3600;
@@ -57,26 +57,28 @@ export function TripPage() {
   return (
     <>
       <title>Itinéraire · Vitaapp</title>
-      <div className="title">
-        <h1>Itinéraire</h1>
-        {target && !same && (
-          <button className="button" aria-pressed={saved.includes(key)} onClick={() => toggle(key)}>{saved.includes(key) ? "Trajet enregistré" : "Enregistrer le trajet"}</button>
-        )}
-      </div>
-      <div className="form">
-        <StopPicker label="Départ" value={de} network={network} favorites={favorites} onPick={(slug) => go({ de: slug })} />
-        <StopPicker label="Arrivée" value={vers} network={network} favorites={favorites} onPick={(slug) => go({ vers: slug })} />
-        <button className="swap" aria-label="Inverser départ et arrivée" onClick={() => go({ de: vers || HERE, vers: de })}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4v16m0 0-4-4m4 4 4-4M16 20V4m0 0-4 4m4-4 4 4" /></svg>
-        </button>
-        <div className="when">
-          <div className="switch" role="group" aria-label="Heure de départ">
-            <button aria-pressed={!quand} onClick={() => go({ quand: "" })}>Maintenant</button>
-            <button aria-pressed={!!quand} onClick={() => quand || go({ quand: localTime(now) })}>Plus tard</button>
-          </div>
-          {quand && <input type="datetime-local" aria-label="Date et heure de départ" value={quand} onChange={(e) => e.target.value && go({ quand: e.target.value })} />}
+      <Banner>
+        <div className="title">
+          <h1>Itinéraire</h1>
+          {target && !same && (
+            <button className="button" aria-pressed={saved.includes(key)} onClick={() => toggle(key)}>{saved.includes(key) ? "Trajet enregistré" : "Enregistrer le trajet"}</button>
+          )}
         </div>
-      </div>
+        <div className="form">
+          <StopPicker label="Départ" value={de} network={network} favorites={favorites} onPick={(slug) => go({ de: slug })} />
+          <StopPicker label="Arrivée" value={vers} network={network} favorites={favorites} onPick={(slug) => go({ vers: slug })} />
+          <button className="swap" aria-label="Inverser départ et arrivée" onClick={() => go({ de: vers || HERE, vers: de })}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4v16m0 0-4-4m4 4 4-4M16 20V4m0 0-4 4m4-4 4 4" /></svg>
+          </button>
+          <div className="when">
+            <div className="switch" role="group" aria-label="Heure de départ">
+              <button aria-pressed={!quand} onClick={() => go({ quand: "" })}>Maintenant</button>
+              <button aria-pressed={!!quand} onClick={() => quand || go({ quand: localTime(now) })}>Plus tard</button>
+            </div>
+            {quand && <input type="datetime-local" aria-label="Date et heure de départ" value={quand} onChange={(e) => e.target.value && go({ quand: e.target.value })} />}
+          </div>
+        </div>
+      </Banner>
       <Expired network={network} now={time} />
       {!vers && (
         favorites.length

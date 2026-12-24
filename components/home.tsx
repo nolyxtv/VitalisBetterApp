@@ -11,7 +11,7 @@ import { departures, distance } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
 import { SavedTrips } from "./saved-trips";
-import { Departures, Expired, Failed, LineRow, LiveState, Loading, Notice, StopLink } from "./ui";
+import { Banner, Departures, Expired, Failed, LineRow, LiveState, Loading, Notice, StopLink } from "./ui";
 
 function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; now: number; live: Live }) {
   const times = useStopTimes(stop.slug);
@@ -81,15 +81,15 @@ export function Home() {
 
   return (
     <>
-      <div className="hero">
-        <h1>Où prenez-vous le bus ?</h1>
+      <Banner route>
+        <h1>Où <span className="nowrap">prenez-vous</span> <span className="nowrap">le bus ?</span></h1>
         <form role="search" onSubmit={(e) => { e.preventDefault(); if (first) router.push(first); }}>
           <input
             type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="Un arrêt ou une ligne" aria-label="Chercher un arrêt ou une ligne" autoComplete="off" enterKeyHint="search"
           />
         </form>
-      </div>
+      </Banner>
       {net.error && <Failed retry={net.retry} />}
       {!network && !net.error && <Loading />}
       {network && <Expired network={network} now={now} />}

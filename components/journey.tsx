@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { usePaths } from "@/lib/hooks/data";
 import type { Live } from "@/lib/hooks/live";
 import { stopLink } from "@/lib/links";
@@ -23,9 +23,6 @@ export function JourneySummary({ j, network, now }: { j: Journey; network: Netwo
     <>
       <span className="trip-main">
         <strong>{clock(j.dep)} – {clock(j.arr)}</strong>
-        <span className="trip-legs">
-          {j.legs.map((l, i) => (l.kind === "bus" ? <Badge key={i} line={network.lines[l.line]} /> : <small key={i}>{minutes(l.arr - l.dep)} min à pied</small>))}
-        </span>
       </span>
       <span className="trip-side">
         <strong>{lasting(j.arr - j.dep)}</strong>
@@ -33,6 +30,18 @@ export function JourneySummary({ j, network, now }: { j: Journey; network: Netwo
           {live && <><i className="dot" /><span className="sr">En direct, </span></>}
           {when}
         </small>
+      </span>
+      {/* Chaque tronçon prend une largeur proportionnelle à sa durée. */}
+      <span className="trip-bar">
+        {j.legs.map((l, i) =>
+          l.kind === "bus" ? (
+            <span key={i} className="ride" style={{ flexGrow: l.arr - l.dep, background: network.lines[l.line].color, color: network.lines[l.line].text }}>
+              <span className="sr">Ligne </span>{network.lines[l.line].short}
+            </span>
+          ) : (
+            <span key={i} className="foot" style={{ flexGrow: l.arr - l.dep }}><span className="sr">Marche </span>{minutes(l.arr - l.dep)} min</span>
+          ),
+        )}
       </span>
     </>
   );
@@ -55,12 +64,12 @@ function Details({ j, network, live, now, target }: { j: Journey; network: Netwo
       <ol className="legs">
         {j.legs.map((l, i) =>
           l.kind === "walk" ? (
-            <li key={i}>
+            <li key={i} className="foot">
               <span>{clock(l.dep)}</span>
               <p>Marcher {minutes(l.arr - l.dep)} min jusqu'à {stop(l.to)?.name ?? target}</p>
             </li>
           ) : (
-            <li key={i} className={l.live ? "is-live" : undefined}>
+            <li key={i} className={l.live ? "is-live" : undefined} style={{ "--line": network.lines[l.line].color } as CSSProperties}>
               <span>{clock(l.dep)}</span>
               <div>
                 <p><Badge line={network.lines[l.line]} /> vers {l.headsign}</p>
@@ -75,7 +84,7 @@ function Details({ j, network, live, now, target }: { j: Journey; network: Netwo
             </li>
           ),
         )}
-        <li><span>{clock(j.arr)}</span><p>Arrivée à {target}</p></li>
+        <li className="end"><span>{clock(j.arr)}</span><p>Arrivée à <strong>{target}</strong></p></li>
       </ol>
       <MapView network={network} live={live} now={now} lines={map.lines} stops={map.stops} show={(b) => map.trips.has(b.id)} />
     </div>

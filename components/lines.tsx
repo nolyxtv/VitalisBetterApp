@@ -7,7 +7,7 @@ import { useNow, useRealtime } from "@/lib/hooks/live";
 import { categories, category, searchLines } from "@/lib/lines";
 import { stopLink } from "@/lib/links";
 import { MapView } from "./map-view";
-import { Alerts, Badge, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone } from "./ui";
+import { Alerts, Banner, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone } from "./ui";
 
 export function LinesPage() {
   const [query, setQuery] = useState("");
@@ -18,11 +18,13 @@ export function LinesPage() {
   const found = searchLines(lines, query);
   return (
     <>
-      <h1>Lignes</h1>
-      <input
-        className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-        placeholder="Numéro ou destination" aria-label="Chercher une ligne" autoComplete="off" enterKeyHint="search"
-      />
+      <Banner>
+        <h1>Lignes</h1>
+        <input
+          type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          placeholder="Numéro ou destination" aria-label="Chercher une ligne" autoComplete="off" enterKeyHint="search"
+        />
+      </Banner>
       {query.trim() && (found.length
         ? <div className="list">{found.map((l) => <LineRow key={l.id} line={l} />)}</div>
         : <p className="muted">Aucune ligne ne correspond à « {query.trim()} ».</p>)}
@@ -63,7 +65,9 @@ function LineView({ slug, toward }: { slug: string; toward?: string }) {
   return (
     <>
       <title>{`Ligne ${line.short} · Vitaapp`}</title>
-      <div className="title line-title"><Badge line={line} /><h1>{line.long || `Ligne ${line.short}`}</h1></div>
+      <Banner line={line}>
+        <div className="line-title"><span className="line-number"><span className="sr">Ligne </span>{line.short}</span><h1>{line.long || `Ligne ${line.short}`}</h1></div>
+      </Banner>
       <Expired network={network} now={now} />
       <Alerts alerts={live.rt?.alerts.filter((a) => a.routes.includes(line.id)) ?? []} now={now} />
       {category(line) === "À la demande" && line.phone && (

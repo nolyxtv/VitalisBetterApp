@@ -4,7 +4,7 @@ import { useNetwork } from "@/lib/hooks/data";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { canInstall, install, onInstallChange } from "@/lib/install";
 import { activeAlerts, frenchDate } from "@/lib/schedule";
-import { Alerts, Expired } from "./ui";
+import { Alerts, Banner, Expired } from "./ui";
 
 function Install() {
   const [state, setState] = useState<"installed" | "ready" | "ios" | "manual">("manual");
@@ -23,7 +23,7 @@ function Install() {
     return () => { stop(); removeEventListener("appinstalled", done); };
   }, []);
   return (
-    <section>
+    <section className="panel">
       <h2>Installer l'app</h2>
       {state === "installed" && <p>Vitaapp est installée sur cet appareil.</p>}
       {state === "ready" && <button className="button primary" onClick={install}>Installer Vitaapp</button>}
@@ -46,15 +46,15 @@ export function InfosPage() {
   const alerts = activeAlerts(live.rt?.alerts ?? [], now);
   return (
     <>
-      <h1>Infos</h1>
+      <Banner><h1>Infos</h1></Banner>
       {network && <Expired network={network} now={now} />}
-      <section>
+      <section className="panel">
         <h2>Infos trafic</h2>
         {alerts.length ? <Alerts alerts={alerts} now={now} />
           : <p>Vitalis ne publie pas ses perturbations dans ses données ouvertes. Pour les travaux et les déviations, consultez <a href="https://www.vitalis-poitiers.fr/" target="_blank" rel="noreferrer">le site de Vitalis</a>.</p>}
       </section>
       <Install />
-      <section>
+      <section className="panel">
         <h2>À propos</h2>
         <p>Vitaapp est une app non officielle, sans lien avec Vitalis ni Grand Poitiers. Les horaires sont donnés à titre indicatif.</p>
         <p>
