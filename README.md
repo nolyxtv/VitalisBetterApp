@@ -2,6 +2,8 @@
 
 Web app non officielle pour consulter les bus Vitalis (Grand Poitiers) : Next.js, installable en PWA.
 
+Étapes suivantes : voir [PLAN.md](PLAN.md).
+
 ## État : en cours
 
 Écrit, **pas encore testé** :
