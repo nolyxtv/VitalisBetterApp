@@ -1,0 +1,30 @@
+{
+  "name": "vitalis-better-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "data": "tsx scripts/build-data.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "leaflet": "^1.9.4",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "gtfs-realtime-bindings": "^2.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
