@@ -80,6 +80,8 @@ export function compile(read: (file: string) => string | undefined): Compiled {
     return table(file);
   };
 
+  if (!table("frequencies.txt").next().done) throw new Error("frequencies.txt n'est pas géré");
+
   // Lignes, dans l'ordre voulu par le réseau
   const byShort = new Intl.Collator("fr", { numeric: true });
   const routes = [...required("routes.txt")].sort(
@@ -87,6 +89,7 @@ export function compile(read: (file: string) => string | undefined): Compiled {
       (+a.route_sort_order || 0) - (+b.route_sort_order || 0) ||
       byShort.compare(a.route_short_name, b.route_short_name),
   );
+  const phones = new Map([...table("agency.txt")].map((a) => [a.agency_id, a.agency_phone]));
   const lineSlug = slugger();
   const lines: Line[] = routes.map((r) => {
     const color = hex(r.route_color, "#00525e");
@@ -98,6 +101,7 @@ export function compile(read: (file: string) => string | undefined): Compiled {
       long: r.route_long_name === short ? "" : r.route_long_name ?? "",
       color,
       text: readable(color, hex(r.route_text_color, "#ffffff")),
+      phone: phones.get(r.agency_id) || undefined,
     };
   });
   const lineOf = new Map(lines.map((l, i) => [l.id, i]));
@@ -223,6 +227,7 @@ export function compile(read: (file: string) => string | undefined): Compiled {
   const stopSlug = slugger();
   const allDays = Object.keys(days).sort();
   const network: Network = {
+    version: "",
     generated: new Date().toISOString(),
     from: allDays[0] ?? "",
     to: allDays.at(-1) ?? "",

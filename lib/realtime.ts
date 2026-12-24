@@ -100,6 +100,7 @@ export function readFeed(buf: Uint8Array, out: Realtime): Realtime {
       });
       const relationship = num(trip, 4);
       out.trips[tripId] = {
+        route: str(trip, 5),
         date: str(trip, 3),
         canceled: relationship === 3 || relationship === 7 || undefined,
         delay: num(update, 5),

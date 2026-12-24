@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useNetwork, useNow, useRealtime } from "@/lib/client";
+import { canInstall, install, onInstallChange } from "@/lib/install";
+import { activeAlerts } from "@/lib/schedule";
+import { Alerts, Expired } from "./ui";
+
+function Install() {
+  const [state, setState] = useState<"installed" | "ready" | "ios" | "manual">("manual");
+  useEffect(() => {
+    const update = () =>
+      setState(
+        matchMedia("(display-mode: standalone)").matches ? "installed"
+          : canInstall() ? "ready"
+          : /iphone|ipad|ipod/i.test(navigator.userAgent) || (/mac/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ios"
+          : "manual",
+      );
+    const done = () => setState("installed");
+    update();
+    const stop = onInstallChange(update);
+    addEventListener("appinstalled", done);
+    return () => { stop(); removeEventListener("appinstalled", done); };
+  }, []);
+  return (
+    <section>
+      <h2>Installer l'app</h2>
+      {state === "installed" && <p>Vitaapp est installée sur cet appareil.</p>}
+      {state === "ready" && <button className="button primary" onClick={install}>Installer Vitaapp</button>}
+      {state === "ios" && (
+        <ol>
+          <li>Ouvrez cette page dans Safari.</li>
+          <li>Touchez Partager (le carré avec une flèche vers le haut).</li>
+          <li>Choisissez « Sur l'écran d'accueil », puis Ajouter.</li>
+        </ol>
+      )}
+      {state === "manual" && <p>Dans le menu de votre navigateur, choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>}
+    </section>
+  );
+}
+
+const date = (d: string) => `${d.slice(6)}/${d.slice(4, 6)}/${d.slice(0, 4)}`;
+
+export function InfosPage() {
+  const { data: network } = useNetwork();
+  const now = useNow();
+  const live = useRealtime(now);
+  const alerts = activeAlerts(live.rt?.alerts ?? [], now);
+  return (
+    <>
+      <h1>Infos</h1>
+      {network && <Expired network={network} now={now} />}
+      <section>
+        <h2>Infos trafic</h2>
+        {alerts.length ? <Alerts alerts={alerts} now={now} />
+          : <p>Vitalis ne publie pas ses perturbations dans ses données ouvertes. Pour les travaux et les déviations, consultez <a href="https://www.vitalis-poitiers.fr/" target="_blank" rel="noreferrer">le site de Vitalis</a>.</p>}
+      </section>
+      <Install />
+      <section>
+        <h2>À propos</h2>
+        <p>Vitaapp est une app non officielle, sans lien avec Vitalis ni Grand Poitiers. Les horaires sont donnés à titre indicatif.</p>
+        <p>
+          Données : <a href="https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt" target="_blank" rel="noreferrer">Grand Poitiers Open Data, réseau urbain Vitalis</a>,
+          sous licence <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noreferrer">ODbL</a>.
+          {network && ` Horaires valables du ${date(network.from)} au ${date(network.to)}.`}
+        </p>
+        <p>Vos favoris restent sur cet appareil. Votre position sert seulement à trouver les arrêts proches et n'est pas envoyée.</p>
+      </section>
+    </>
+  );
+}

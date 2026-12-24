@@ -1,28 +1,31 @@
-# VitalisBetterApp
+# Vitaapp
 
-Web app non officielle pour consulter les bus Vitalis (Grand Poitiers) : Next.js, installable en PWA.
+Web app **non officielle** pour voir les prochains bus de Grand Poitiers (réseau Vitalis), en direct. Next.js, installable en PWA.
 
-Étapes suivantes : voir [PLAN.md](PLAN.md).
+## Démarrer
 
-## État : en cours
+```sh
+npm install
+npm run data   # télécharge les horaires et les convertit dans public/data
+npm run dev
+```
 
-Écrit, **pas encore testé** :
+Autres commandes : `npm test`, `npm run typecheck`, `npm run build`, `npm start`.
 
-- `lib/gtfs.ts` : transforme un GTFS en données légères (réseau, passages par arrêt, parcours par ligne)
-- `lib/realtime.ts` : décodeur GTFS-RT (retards, véhicules, alertes)
-- `lib/schedule.ts` : prochains passages, heure de Paris, courses après minuit, retards
-- `lib/types.ts` : types partagés
+Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` et le temps réel.
 
-Reste à faire :
+## Fonctionnement
 
-- `scripts/build-data.ts` (`npm run data`) : télécharger le GTFS et écrire les fichiers JSON
-- `app/api/realtime` : relais du flux temps réel, avec un cache court
-- Interface : recherche d'arrêts, favoris, arrêts proches, prochains passages, lignes, carte (Leaflet), alertes
-- PWA (manifest, service worker, icônes) et logo original
-- Tests, dont le décodeur comparé à `gtfs-realtime-bindings`
+- `lib/gtfs.ts`, `lib/data.ts` : convertissent le GTFS en JSON statiques (`network.json`, un fichier par arrêt, un par ligne). Un GTFS vide, périmé ou pas encore valable est refusé et les données en place restent.
+- `lib/schedule.ts` : prochains passages à l'heure de Paris, courses après minuit, retards.
+- `lib/realtime.ts`, `app/api/realtime` : lisent le flux GTFS-RT. Le serveur le demande au plus une fois toutes les 25 s, les pages toutes les 30 s. Un flux figé depuis plus de 3 min compte comme en panne : l'app revient aux horaires théoriques et le dit.
+- `lib/positions.ts` : position des bus sur la carte, **estimée** entre deux arrêts d'après leurs heures en direct.
+- `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
+- `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.
 
 ## Données
 
-- [Jeu de données GTFS et GTFS-RT](https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt)
-- Le réseau de l'environnement Claude doit autoriser `transport.data.gouv.fr`.
-- À vérifier : le format réel du temps réel (GTFS-RT, ou SIRI selon une fiche data.gouv.fr), la période couverte par le GTFS et la licence.
+- [Réseau urbain Vitalis](https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt), Grand Poitiers Open Data, licence [ODbL](https://opendatacommons.org/licenses/odbl/1.0/). Les fichiers de `public/data` en sont dérivés et restent sous ODbL.
+- Fichiers hébergés sur `data.grandpoitiers.fr`.
+- Le temps réel ne contient que les heures de passage : ni position GPS, ni alertes, ni courses supprimées observées. L'app sait lire ces informations si elles apparaissent.
+- Fond de carte : OpenStreetMap.

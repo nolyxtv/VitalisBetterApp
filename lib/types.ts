@@ -6,6 +6,8 @@ export type Line = {
   long: string;
   color: string;
   text: string;
+  /** Téléphone de l'exploitant, pour les lignes sur réservation. */
+  phone?: string;
 };
 
 export type Stop = {
@@ -20,6 +22,8 @@ export type Stop = {
 };
 
 export type Network = {
+  /** Empreinte des données : les fichiers d'arrêt et de ligne ne se lisent qu'avec le réseau de même version. */
+  version: string;
   generated: string;
   from: string;
   to: string;
@@ -44,7 +48,7 @@ export type StopUpdate = {
   /** 1 = arrêt non desservi, 2 = pas de donnée */
   rel?: number;
 };
-export type TripUpdate = { date?: string; canceled?: boolean; delay?: number; stops: StopUpdate[] };
+export type TripUpdate = { route?: string; date?: string; canceled?: boolean; delay?: number; stops: StopUpdate[] };
 export type Vehicle = {
   id: string;
   trip?: string;
