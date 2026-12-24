@@ -23,6 +23,8 @@
 
 Étapes 1 à 5 (données, moteur, conversion, interface, PWA et logo), tests, build et contrôle dans Chromium à 390 px et sur ordinateur, en clair et en sombre.
 
+Ajouté ensuite à la demande du propriétaire : icônes d'arrêt sur la carte, bus placés sur le tracé réel, itinéraires avec favoris et trajets enregistrés.
+
 Constaté sur les données : GTFS valable du 21/12/2026 au 28/02/2027, licence ODbL, pas de `frequencies.txt`, `trip_id` et `stop_id` du temps réel tous présents dans le GTFS.
 
 ## Reste à faire
@@ -31,4 +33,5 @@ Constaté sur les données : GTFS valable du 21/12/2026 au 28/02/2027, licence O
 - [ ] Hébergement à choisir avec le propriétaire (Vercel, Cloudflare…). Ne rien publier sans son accord.
 - [ ] Comparer quelques arrêts avec l'affichage de Vitalis (site inaccessible depuis l'environnement de développement)
 - [ ] Vérifier le fond de carte et l'installation sur un vrai téléphone
+- [ ] Itinéraire vers une adresse (il faut un service de géocodage, par exemple la Base Adresse Nationale)
 - [ ] Avant une mise en ligne publique : vérifier que le nom Vitaapp est libre (INPI, stores)

@@ -74,3 +74,20 @@ export type Realtime = {
   vehicles: Vehicle[];
   alerts: Alert[];
 };
+
+/** Courses d'une ligne qui desservent les mêmes quais dans le même ordre. */
+export type Pattern = {
+  line: number;
+  headsign: string;
+  /** Indices dans Planner.quays. */
+  quays: number[];
+  /** stop_sequence de chaque arrêt, pour rapprocher le temps réel. */
+  seqs: number[];
+  /** Par arrêt : 0 normal, 1 pas de montée, 2 pas de descente, 3 ni l'un ni l'autre ; +4 si montée sur réservation. */
+  rules: number[];
+  /** Décalages en secondes depuis le départ. */
+  profiles: number[][];
+  /** [service, départ, profil, trip_id] */
+  trips: [number, number, number, string][];
+};
+export type Planner = { quays: string[]; patterns: Pattern[] };

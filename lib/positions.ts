@@ -1,12 +1,30 @@
-import type { Network, Realtime } from "./types";
+import { along, decode, lengths, type Point } from "./geo";
+import { pathKey, type Paths } from "./paths";
+import type { Network, Realtime, TripUpdate } from "./types";
 
 export type Bus = { id: string; line: number; lat: number; lon: number; next?: string; estimated: boolean };
 
+type Place = { lat: number; lon: number };
+
+/** Tracé entre deux quais, ou ligne droite s'il est inconnu. */
+export function segment(network: Network, paths: Paths, a: string, b: string, ends?: [Place, Place]): Point[] {
+  const known = paths[pathKey(a, b)];
+  if (known) return decode(known);
+  return (ends ?? [a, b].flatMap((id) => network.stops.find((s) => s.ids.includes(id)) ?? [])).map((s): Point => [s.lat, s.lon]);
+}
+
+/** Tracé complet d'une suite de quais. */
+export const route = (network: Network, paths: Paths, ids: string[]): Point[] =>
+  ids.slice(1).flatMap((id, i) => segment(network, paths, ids[i], id));
+
+export const tripRoute = (network: Network, paths: Paths, trip: TripUpdate): Point[] =>
+  route(network, paths, trip.stops.flatMap((s) => s.stop ?? []));
+
 /**
  * Bus à placer sur la carte. Vitalis ne publie pas de position GPS : à défaut, elle est estimée
- * entre les deux arrêts que le bus relie, d'après leurs heures de passage en temps réel.
+ * le long du tracé entre deux arrêts, d'après leurs heures de passage en temps réel.
  */
-export function buses(network: Network, rt: Realtime, now: number): Bus[] {
+export function buses(network: Network, rt: Realtime, now: number, paths: Paths = {}): Bus[] {
   const lineOf = new Map(network.lines.map((l, i) => [l.id, i]));
   const stopOf = new Map(network.stops.flatMap((s) => s.ids.map((id) => [id, s] as const)));
   const out: Bus[] = [];
@@ -22,17 +40,20 @@ export function buses(network: Network, rt: Realtime, now: number): Bus[] {
     if (line === undefined || trip.canceled || located.has(id)) continue;
     const calls = trip.stops.flatMap((s) => {
       const stop = s.stop ? stopOf.get(s.stop) : undefined;
-      return stop && s.time && !s.rel ? [{ stop, time: s.time }] : [];
+      return stop && s.time && !s.rel ? [{ id: s.stop!, stop, time: s.time }] : [];
     });
     const i = calls.findIndex((c) => c.time > now);
     if (i < 1) continue; // pas encore parti, ou déjà arrivé
     const [a, b] = [calls[i - 1], calls[i]];
     const k = Math.min(1, Math.max(0, (now - a.time) / (b.time - a.time)));
+    const path = segment(network, paths, a.id, b.id, [a.stop, b.stop]);
+    const cum = lengths(path);
+    const [lat, lon] = along(path, cum, cum.at(-1)! * k);
     out.push({
       id,
       line,
-      lat: a.stop.lat + (b.stop.lat - a.stop.lat) * k,
-      lon: a.stop.lon + (b.stop.lon - a.stop.lon) * k,
+      lat,
+      lon,
       next: b.stop.name,
       estimated: true,
     });

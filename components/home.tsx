@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useFavorites, useNetwork, useNow, useRealtime, useStopTimes, type Live } from "@/lib/client";
+import { useFavorites, useNetwork, useNow, usePosition, useRealtime, useStopTimes, type Live } from "@/lib/client";
 import { departures, distance } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
+import { SavedTrips } from "./trips";
 import { Departures, Expired, Failed, LiveState, Loading, Notice, StopLink } from "./ui";
 
 function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; now: number; live: Live }) {
@@ -12,7 +13,10 @@ function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; 
   const list = useMemo(() => times.data && departures(network, times.data, now, live.rt).slice(0, 3), [network, times.data, now, live.rt]);
   return (
     <section className="card">
-      <h3><Link href={`/arret?id=${stop.slug}`}>{stop.name}</Link></h3>
+      <div className="heading">
+        <h3><Link href={`/arret?id=${stop.slug}`}>{stop.name}</Link></h3>
+        <Link className="go" href={`/itineraire?de=ici&vers=${stop.slug}`}>Y aller<span className="sr"> : {stop.name}</span></Link>
+      </div>
       {times.error ? <p className="muted">Horaires indisponibles hors ligne.</p>
         : !list ? <Loading />
         : list.length ? <Departures list={list} network={network} now={now} />
@@ -22,16 +26,7 @@ function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; 
 }
 
 function Nearby({ network }: { network: Network }) {
-  const [state, setState] = useState<{ here?: { lat: number; lon: number }; busy?: boolean; error?: string }>({});
-  const locate = () => {
-    if (!navigator.geolocation) return setState({ error: "Votre navigateur ne donne pas accès à la position." });
-    setState({ busy: true });
-    navigator.geolocation.getCurrentPosition(
-      (p) => setState({ here: { lat: p.coords.latitude, lon: p.coords.longitude } }),
-      (e) => setState({ error: e.code === 1 ? "Position refusée. Autorisez-la dans les réglages du navigateur pour voir les arrêts proches." : "Position introuvable. Réessayez dehors ou près d'une fenêtre." }),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
-    );
-  };
+  const state = usePosition();
   const near = useMemo(
     () => state.here && network.stops.map((s) => ({ s, m: distance(state.here!, s) })).sort((a, b) => a.m - b.m).slice(0, 8),
     [network, state.here],
@@ -40,7 +35,7 @@ function Nearby({ network }: { network: Network }) {
     <section>
       <div className="heading">
         <h2>Autour de moi</h2>
-        <button className="button" onClick={locate} disabled={state.busy}>
+        <button className="button" onClick={state.locate} disabled={state.busy}>
           {state.busy ? "Recherche…" : near ? "Actualiser" : "Me localiser"}
         </button>
       </div>
@@ -98,6 +93,7 @@ export function Home() {
               ? favorites.map((s) => <Favorite key={s.slug} stop={s} network={network} now={now} live={live} />)
               : <p className="muted">Ajoutez un arrêt avec l'étoile : ses prochains bus s'afficheront ici.</p>}
           </section>
+          <SavedTrips network={network} now={now} />
           <Nearby network={network} />
         </>
       )}

@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { REFRESH } from "./feed";
-import type { LineDetail, Network, Realtime, StopTimes } from "./types";
+import type { Paths } from "./paths";
+import type { LineDetail, Network, Planner, Realtime, StopTimes } from "./types";
 
 export type Loaded<T> = { data?: T; error?: "missing" | "network"; retry: () => void };
 
@@ -53,6 +54,17 @@ async function detail<T>(path: string): Promise<T> {
 export const useStopTimes = (slug?: string) => useLoad<StopTimes>(slug, () => detail(`/data/stops/${slug}.json`));
 export const useLine = (slug?: string) => useLoad<LineDetail>(slug, () => detail(`/data/lines/${slug}.json`));
 
+// Fichiers communs à tout le réseau, gardés en mémoire d'une page à l'autre.
+const kept = new Map<string, Promise<unknown>>();
+const once = <T>(path: string) => {
+  if (!kept.has(path)) kept.set(path, detail<T>(path).catch((e) => { kept.delete(path); throw e; }));
+  return kept.get(path) as Promise<T>;
+};
+export const usePlanner = (wanted = true) => useLoad<Planner>(wanted ? "planner" : undefined, () => once("/data/planner.json"));
+/** Tracés entre arrêts. Sans eux, la carte se contente de lignes droites. */
+export const usePaths = (wanted = true) =>
+  useLoad<Paths>(wanted ? "paths" : undefined, () => once<{ paths: Paths }>("/data/paths.json").then((f) => f.paths));
+
 /** Heure courante en secondes, rafraîchie toutes les 5 s. */
 export function useNow() {
   const [now, setNow] = useState(() => Date.now() / 1000);
@@ -68,8 +80,8 @@ export function useNow() {
 export type Live = { status: "loading" | "ok" | "down"; rt?: Realtime };
 
 /** Temps réel, redemandé toutes les 30 s tant que la page est visible. `stops` limite le flux à ces quais. */
-export function useRealtime(now: number, stops?: string[]): Live {
-  const query = stops && stops.join(",");
+export function useRealtime(now: number, stops?: string[], wanted = true): Live {
+  const query = wanted ? stops && stops.join(",") : "";
   const [state, setState] = useState<{ query?: string; rt?: Realtime; at: number; failed: boolean }>({ at: 0, failed: false });
   useEffect(() => {
     if (query === "") return;
@@ -106,19 +118,19 @@ export function useRealtime(now: number, stops?: string[]): Live {
   );
 }
 
-const KEY = "favoris";
 const listeners = new Set<() => void>();
 const subscribe = (f: () => void) => {
   listeners.add(f);
   addEventListener("storage", f);
   return () => { listeners.delete(f); removeEventListener("storage", f); };
 };
-const readRaw = () => {
-  try { return localStorage.getItem(KEY) ?? "[]"; } catch { return "[]"; }
+const readRaw = (key: string) => {
+  try { return localStorage.getItem(key) ?? "[]"; } catch { return "[]"; }
 };
 
-export function useFavorites() {
-  const raw = useSyncExternalStore(subscribe, readRaw, () => "[]");
+/** Liste gardée sur l'appareil : arrêts favoris ou trajets (« départ>arrivée »). */
+export function useFavorites(key: "favoris" | "trajets" = "favoris") {
+  const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => "[]");
   const list = useMemo<string[]>(() => {
     try {
       const v = JSON.parse(raw);
@@ -127,9 +139,31 @@ export function useFavorites() {
   }, [raw]);
   const toggle = (slug: string) => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]));
+      localStorage.setItem(key, JSON.stringify(list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]));
     } catch { /* stockage refusé par le navigateur */ }
     listeners.forEach((f) => f());
   };
   return { list, toggle };
+}
+
+export type Position = { lat: number; lon: number };
+
+/** Position de l'appareil, demandée seulement par `locate`. */
+export function usePosition() {
+  const [state, setState] = useState<{ here?: Position; busy?: boolean; error?: string }>({});
+  const locate = useCallback(() => {
+    if (!navigator.geolocation) return setState({ error: "Votre navigateur ne donne pas accès à la position." });
+    setState((s) => ({ here: s.here, busy: true }));
+    navigator.geolocation.getCurrentPosition(
+      (p) => setState({ here: { lat: p.coords.latitude, lon: p.coords.longitude } }),
+      (e) =>
+        setState({
+          error: e.code === 1
+            ? "Position refusée. Autorisez-la dans les réglages du navigateur."
+            : "Position introuvable. Réessayez dehors ou près d'une fenêtre.",
+        }),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  }, []);
+  return { ...state, locate };
 }

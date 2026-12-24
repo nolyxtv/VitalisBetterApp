@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useFavorites, useNetwork, useNow, useRealtime, useStopTimes } from "@/lib/client";
@@ -45,6 +46,11 @@ function StopView({ slug }: { slug: string }) {
             <path d="m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z" />
           </svg>
         </button>
+      </div>
+      <div className="actions">
+        <Link className="button" href={`/itineraire?de=ici&vers=${slug}`}>Y aller</Link>
+        <Link className="button" href={`/itineraire?de=${slug}`}>Partir d'ici</Link>
+        <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
       </div>
       <LiveState live={live} />
       <Expired network={network} now={now} />

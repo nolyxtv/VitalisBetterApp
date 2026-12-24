@@ -19,7 +19,9 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/gtfs.ts`, `lib/data.ts` : convertissent le GTFS en JSON statiques (`network.json`, un fichier par arrêt, un par ligne). Un GTFS vide, périmé ou pas encore valable est refusé et les données en place restent.
 - `lib/schedule.ts` : prochains passages à l'heure de Paris, courses après minuit, retards.
 - `lib/realtime.ts`, `app/api/realtime` : lisent le flux GTFS-RT. Le serveur le demande au plus une fois toutes les 25 s, les pages toutes les 30 s. Un flux figé depuis plus de 3 min compte comme en panne : l'app revient aux horaires théoriques et le dit.
-- `lib/positions.ts` : position des bus sur la carte, **estimée** entre deux arrêts d'après leurs heures en direct.
+- `lib/paths.ts` : découpe les tracés du GTFS entre arrêts (`paths.json`).
+- `lib/positions.ts` : position des bus sur la carte, **estimée** le long de ces tracés d'après leurs heures en direct aux arrêts.
+- `lib/planner.ts` : itinéraires avec correspondances (algorithme RAPTOR), calculés sur l'appareil à partir de `planner.json`, direct compris. Trois bus au plus, circuits scolaires exclus, marche estimée à vol d'oiseau + 30 %.
 - `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 - `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.
 

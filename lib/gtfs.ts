@@ -1,5 +1,8 @@
+import type { Point } from "./geo";
+import { category } from "./lines";
+import { cut, type Paths } from "./paths";
 import { distance, normalize } from "./schedule";
-import type { Direction, Line, LineDetail, Network, StopTimes } from "./types";
+import type { Direction, Line, LineDetail, Network, Pattern as TripPattern, Planner, StopTimes } from "./types";
 
 type Row = Record<string, string>;
 
@@ -70,7 +73,7 @@ function readable(bg: string, wanted: string) {
   return contrast("#ffffff") >= contrast("#111111") ? "#ffffff" : "#111111";
 }
 
-export type Compiled = { network: Network; stops: StopTimes[]; lines: LineDetail[] };
+export type Compiled = { network: Network; stops: StopTimes[]; lines: LineDetail[]; paths: Paths; planner: Planner };
 
 /** Transforme un GTFS en fichiers légers : le réseau, un fichier par arrêt, un par ligne. */
 export function compile(read: (file: string) => string | undefined): Compiled {
@@ -123,13 +126,14 @@ export function compile(read: (file: string) => string | undefined): Compiled {
   for (const [service, set] of dates) for (const d of set) (days[d] ??= []).push(serviceOf.get(service)!);
 
   // Horaires groupés par course
-  type Call = { stop: string; seq: number; time: number | undefined; pickup: string; headsign: string };
+  type Call = { stop: string; seq: number; time: number | undefined; pickup: string; dropOff: string; headsign: string; dist?: number };
   const calls = new Map<string, Call[]>();
   for (const s of required("stop_times.txt")) {
     const time = s.departure_time || s.arrival_time;
     const call = {
       stop: s.stop_id, seq: +s.stop_sequence, time: time ? seconds(time) : undefined,
-      pickup: s.pickup_type, headsign: s.stop_headsign,
+      pickup: s.pickup_type, dropOff: s.drop_off_type, headsign: s.stop_headsign,
+      dist: s.shape_dist_traveled ? +s.shape_dist_traveled : undefined,
     };
     const list = calls.get(s.trip_id);
     if (list) list.push(call);
@@ -178,6 +182,11 @@ export function compile(read: (file: string) => string | undefined): Compiled {
   const stopTimes: StopTimes[] = groups.map(() => ({ headsigns: [], times: [] }));
   type Pattern = { count: number; stops: number[]; shape: string; headsigns: Map<string, number> };
   const patterns = lines.map(() => new Map<string, Map<string, Pattern>>());
+  const quays: string[] = [];
+  const quayOf = new Map<string, number>();
+  type Ride = TripPattern & { known: Map<string, number> };
+  const rides = new Map<string, Ride>();
+  const courses = new Map<string, { count: number; shape: string; list: Call[] }>();
   for (const t of required("trips.txt")) {
     const line = lineOf.get(t.route_id);
     const service = serviceOf.get(t.service_id);
@@ -198,6 +207,26 @@ export function compile(read: (file: string) => string | undefined): Compiled {
       target.times.push([line, h, service, c.time, t.trip_id, c.stop, c.seq, onDemand]);
     });
 
+    // Une même suite de quais avec le même tracé n'est découpée qu'une fois.
+    const course = `${t.shape_id}|${list.map((c) => c.stop).join()}`;
+    const seen = courses.get(course);
+    if (seen) seen.count++;
+    else courses.set(course, { count: 1, shape: t.shape_id, list });
+
+    // Les circuits scolaires sont laissés hors du calcul d'itinéraire.
+    if (category(lines[line]) !== "Scolaires" && list.every((c) => c.time !== undefined)) {
+      const ids = list.map((c) => quayOf.get(c.stop) ?? (quayOf.set(c.stop, quays.length), quays.push(c.stop) - 1));
+      const rules = list.map((c) => (c.pickup === "1" ? 1 : c.pickup === "2" || c.pickup === "3" ? 4 : 0) + (c.dropOff === "1" ? 2 : 0));
+      const seqs = list.map((c) => c.seq);
+      const key = [line, headsign, ids, seqs, rules].join("|");
+      const ride: Ride = rides.get(key) ?? { line, headsign, quays: ids, seqs, rules, profiles: [], trips: [], known: new Map() };
+      rides.set(key, ride);
+      const offsets = list.map((c) => c.time! - list[0].time!);
+      const profile = ride.known.get(offsets.join()) ?? ride.profiles.push(offsets) - 1;
+      ride.known.set(offsets.join(), profile);
+      ride.trips.push([service, list[0].time!, profile, t.trip_id]);
+    }
+
     const path = list.map((c) => groupOf.get(c.stop)!).filter((g, i, a) => g !== a[i - 1]);
     const side = t.direction_id || "0";
     const known = patterns[line].get(side) ?? patterns[line].set(side, new Map()).get(side)!;
@@ -212,12 +241,21 @@ export function compile(read: (file: string) => string | undefined): Compiled {
   const best = patterns.map((sides) =>
     [...sides.values()].map((m) => [...m.values()].sort((a, b) => b.count - a.count || b.stops.length - a.stops.length)[0]),
   );
-  const wanted = new Set(best.flat().map((p) => p.shape));
   const shapes = new Map<string, [number, number, number][]>();
   for (const p of table("shapes.txt")) {
-    if (!wanted.has(p.shape_id)) continue;
     const list = shapes.get(p.shape_id) ?? shapes.set(p.shape_id, []).get(p.shape_id)!;
     list.push([+p.shape_pt_sequence, +(+p.shape_pt_lat).toFixed(5), +(+p.shape_pt_lon).toFixed(5)]);
+  }
+
+  const paths: Paths = {};
+  const ordered = new Map<string, Point[]>();
+  for (const { shape, list } of [...courses.values()].sort((a, b) => b.count - a.count)) {
+    if (!shapes.has(shape)) continue;
+    const points = ordered.get(shape) ?? shapes.get(shape)!.sort((a, b) => a[0] - b[0]).map(([, lat, lon]): Point => [lat, lon]);
+    ordered.set(shape, points);
+    const calls = list.map((c) => ({ id: c.stop, at: [+raw.get(c.stop)!.stop_lat, +raw.get(c.stop)!.stop_lon] as Point, dist: c.dist }));
+    // Le tracé le plus emprunté l'emporte entre deux quais donnés.
+    for (const [key, path] of cut(points, calls)) paths[key] ??= path;
   }
 
   const center = (g: Group) => ({
@@ -250,5 +288,6 @@ export function compile(read: (file: string) => string | undefined): Compiled {
         p.stops.map((g): [number, number] => [center(groups[g]).lat, center(groups[g]).lon]),
     })),
   }));
-  return { network, stops: stopTimes, lines: details };
+  const planner = { quays, patterns: [...rides.values()].map(({ known: _, ...p }) => p) };
+  return { network, stops: stopTimes, lines: details, paths, planner };
 }

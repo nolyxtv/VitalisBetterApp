@@ -4,8 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useLine, useNetwork, useNow, useRealtime } from "@/lib/client";
 import { categories, category } from "@/lib/lines";
+
 import { MapView } from "./map-view";
-import { Alerts, Badge, Expired, Failed, Loading, Notice } from "./ui";
+import { Alerts, Badge, BusCount, Expired, Failed, Loading, Notice } from "./ui";
 
 export function LinesPage() {
   const net = useNetwork();
@@ -47,7 +48,7 @@ function LineView({ slug }: { slug: string }) {
   const live = useRealtime(now);
   const [side, setSide] = useState(0);
   const direction = detail.data?.directions[side];
-  const path = useMemo(() => direction && line && { points: direction.shape, color: line.color, stops: direction.stops }, [direction, line]);
+  const lines = useMemo(() => direction && line && [{ points: direction.shape, color: line.color }], [direction, line]);
 
   if (net.error) return <Failed retry={net.retry} />;
   if (!network) return <Loading />;
@@ -64,7 +65,7 @@ function LineView({ slug }: { slug: string }) {
       {detail.error && <Failed retry={detail.retry} />}
       {!detail.data && !detail.error && <Loading />}
       {detail.data && !direction && <Notice>Aucun trajet prévu sur cette ligne pendant la période couverte.</Notice>}
-      {detail.data && direction && path && (
+      {detail.data && direction && lines && (
         <>
           {detail.data.directions.length > 1 && (
             <div className="sides" role="group" aria-label="Direction">
@@ -73,7 +74,8 @@ function LineView({ slug }: { slug: string }) {
               ))}
             </div>
           )}
-          <MapView network={network} live={live} now={now} path={path} line={index} />
+          <MapView network={network} live={live} now={now} lines={lines} stops={direction.stops} show={(b) => b.line === index} />
+          <BusCount live={live} network={network} now={now} line={index} />
           <ol className="stops" style={{ "--line": line.color } as React.CSSProperties}>
             {direction.stops.map((s, i) => (
               <li key={i}><Link href={`/arret?id=${network.stops[s].slug}`}>{network.stops[s].name}</Link></li>

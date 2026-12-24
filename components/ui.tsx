@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Live } from "@/lib/client";
 import { category } from "@/lib/lines";
+import { buses } from "@/lib/positions";
 import { activeAlerts, clock, dayKey, type Departure } from "@/lib/schedule";
 import type { Alert, Line, Network, Stop } from "@/lib/types";
 
@@ -115,4 +116,16 @@ export function Alerts({ alerts, now }: { alerts: Alert[]; now: number }) {
       {a.url && <a href={a.url} target="_blank" rel="noreferrer">En savoir plus</a>}
     </article>
   ));
+}
+
+export function BusCount({ live, network, now, line }: { live: Live; network: Network; now: number; line?: number }) {
+  const count = live.rt ? buses(network, live.rt, now).filter((b) => line === undefined || b.line === line).length : 0;
+  return (
+    <p className="muted map-note">
+      {live.status === "down" ? "Direct indisponible : les bus ne s'affichent pas."
+        : live.status === "loading" ? "Connexion au direct…"
+        : count ? `${count} bus en route, position estimée.${line === undefined ? " Touchez un bus pour voir son trajet." : ""}`
+        : "Aucun bus en route pour le moment."}
+    </p>
+  );
 }
