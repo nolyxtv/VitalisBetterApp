@@ -17,6 +17,8 @@ const lasting = (s: number) => (minutes(s) < 60 ? `${minutes(s)} min` : `${Math.
 export function JourneySummary({ j, network, now }: { j: Journey; network: Network; now: number }) {
   const wait = Math.floor((j.dep - now) / 60);
   const live = j.legs.some((l) => l.kind === "bus" && l.live);
+  // Durée entre les deux heures affichées, sans les secondes, pour que le compte tombe juste.
+  const shown = (Math.floor(j.arr / 60) - Math.floor(j.dep / 60)) * 60;
   const day = dayKey(j.dep);
   const when = day !== dayKey(now) ? `le ${frenchDate(day).slice(0, 5)}` : wait < 1 ? "partir maintenant" : wait < 60 ? `partir dans ${wait} min` : "";
   return (
@@ -25,23 +27,16 @@ export function JourneySummary({ j, network, now }: { j: Journey; network: Netwo
         <strong>{clock(j.dep)} – {clock(j.arr)}</strong>
       </span>
       <span className="trip-side">
-        <strong>{lasting(j.arr - j.dep)}</strong>
+        <strong>{lasting(shown)}</strong>
         <small className={live ? "is-live" : undefined}>
-          {live && <><i className="dot" /><span className="sr">En direct, </span></>}
-          {when}
+          {live && <><i className="dot" />{when && <span className="sr">En direct, </span>}</>}
+          {when || (live && "en direct")}
         </small>
       </span>
-      {/* Chaque tronçon prend une largeur proportionnelle à sa durée. */}
-      <span className="trip-bar">
-        {j.legs.map((l, i) =>
-          l.kind === "bus" ? (
-            <span key={i} className="ride" style={{ flexGrow: l.arr - l.dep, background: network.lines[l.line].color, color: network.lines[l.line].text }}>
-              <span className="sr">Ligne </span>{network.lines[l.line].short}
-            </span>
-          ) : (
-            <span key={i} className="foot" style={{ flexGrow: l.arr - l.dep }}><span className="sr">Marche </span>{minutes(l.arr - l.dep)} min</span>
-          ),
-        )}
+      <span className="trip-legs">
+        {j.legs.map((l, i) => l.kind === "bus"
+          ? <Badge key={i} line={network.lines[l.line]} />
+          : <small key={i}>{minutes(l.arr - l.dep)} min à pied</small>)}
       </span>
     </>
   );
