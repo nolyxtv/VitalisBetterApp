@@ -1,3 +1,4 @@
+import { meters } from "./geo";
 import type { Alert, Network, Passage, Realtime, StopTimes, StopUpdate, TripUpdate } from "./types";
 
 const TZ = "Europe/Paris";
@@ -12,6 +13,8 @@ const parisClock = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, hour: "2-dig
 /** Date de Poitiers au format AAAAMMJJ. */
 export const dayKey = (epoch: number) => parisDate.format(epoch * 1000).replaceAll("-", "");
 export const clock = (epoch: number) => parisClock.format(epoch * 1000);
+/** AAAAMMJJ → JJ/MM/AAAA */
+export const frenchDate = (day: string) => `${day.slice(6)}/${day.slice(4, 6)}/${day.slice(0, 4)}`;
 
 /** Origine des horaires GTFS : midi heure locale moins 12 h (minuit, sauf aux changements d'heure). */
 export function dayStart(day: string) {
@@ -90,12 +93,7 @@ export function departures(network: Network, stop: StopTimes, now: number, rt?: 
 export const activeAlerts = (alerts: Alert[], now: number) =>
   alerts.filter((a) => !a.periods.length || a.periods.some(([s, e]) => s <= now && (!e || now < e)));
 
-export function distance(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const rad = Math.PI / 180;
-  const x = (b.lon - a.lon) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
-  const y = (b.lat - a.lat) * rad;
-  return Math.hypot(x, y) * 6371000;
-}
+export const distance = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => meters([a.lat, a.lon], [b.lat, b.lon]);
 
 export const normalize = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

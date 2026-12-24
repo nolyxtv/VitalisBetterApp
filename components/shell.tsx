@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import "@/lib/install";
 
+const STALE = 6 * 3600 * 1000;
+
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d} />
@@ -22,6 +24,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker.register(`/sw.js?v=${process.env.NEXT_PUBLIC_BUILD}`).catch(() => {});
+    // Une app installée peut rester ouverte des jours : on repart sur les derniers horaires.
+    const opened = Date.now();
+    const renew = () => { if (!document.hidden && navigator.onLine && Date.now() - opened > STALE) location.reload(); };
+    document.addEventListener("visibilitychange", renew);
+    return () => document.removeEventListener("visibilitychange", renew);
   }, []);
   return (
     <>

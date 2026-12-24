@@ -2,30 +2,35 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useLine, useNetwork, useNow, useRealtime } from "@/lib/client";
-import { categories, category } from "@/lib/lines";
-
+import { useLine, useNetwork } from "@/lib/hooks/data";
+import { useNow, useRealtime } from "@/lib/hooks/live";
+import { categories, category, searchLines } from "@/lib/lines";
+import { stopLink } from "@/lib/links";
 import { MapView } from "./map-view";
-import { Alerts, Badge, BusCount, Expired, Failed, Loading, Notice } from "./ui";
+import { Alerts, Badge, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone } from "./ui";
 
 export function LinesPage() {
+  const [query, setQuery] = useState("");
   const net = useNetwork();
   if (net.error) return <Failed retry={net.retry} />;
   if (!net.data) return <Loading />;
   const { lines } = net.data;
+  const found = searchLines(lines, query);
   return (
     <>
       <h1>Lignes</h1>
-      {categories.map((c, i) => (
+      <input
+        className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+        placeholder="Numéro ou destination" aria-label="Chercher une ligne" autoComplete="off" enterKeyHint="search"
+      />
+      {query.trim() && (found.length
+        ? <div className="list">{found.map((l) => <LineRow key={l.id} line={l} />)}</div>
+        : <p className="muted">Aucune ligne ne correspond à « {query.trim()} ».</p>)}
+      {!query.trim() && categories.map((c, i) => (
         <details key={c} className="group" open={i === 0}>
           <summary><h2>{c}</h2></summary>
           <div className="list">
-            {lines.filter((l) => category(l) === c).map((l) => (
-              <Link key={l.id} className="row line" href={`/ligne?id=${l.slug}`}>
-                <Badge line={l} />
-                <span className="name">{l.long || `Ligne ${l.short}`}</span>
-              </Link>
-            ))}
+            {lines.filter((l) => category(l) === c).map((l) => <LineRow key={l.id} line={l} />)}
           </div>
         </details>
       ))}
@@ -34,11 +39,12 @@ export function LinesPage() {
 }
 
 export function LinePage() {
-  const slug = useSearchParams().get("id") ?? "";
-  return <LineView key={slug} slug={slug} />;
+  const params = useSearchParams();
+  const slug = params.get("id") ?? "";
+  return <LineView key={slug} slug={slug} toward={params.get("vers") ?? undefined} />;
 }
 
-function LineView({ slug }: { slug: string }) {
+function LineView({ slug, toward }: { slug: string; toward?: string }) {
   const net = useNetwork();
   const now = useNow();
   const network = net.data;
@@ -46,7 +52,8 @@ function LineView({ slug }: { slug: string }) {
   const line = network?.lines[index];
   const detail = useLine(line?.slug);
   const live = useRealtime(now);
-  const [side, setSide] = useState(0);
+  const [chosen, setSide] = useState<number>();
+  const side = chosen ?? Math.max(0, detail.data?.directions.findIndex((d) => d.headsign === toward) ?? 0);
   const direction = detail.data?.directions[side];
   const lines = useMemo(() => direction && line && [{ points: direction.shape, color: line.color }], [direction, line]);
 
@@ -60,7 +67,7 @@ function LineView({ slug }: { slug: string }) {
       <Expired network={network} now={now} />
       <Alerts alerts={live.rt?.alerts.filter((a) => a.routes.includes(line.id)) ?? []} now={now} />
       {category(line) === "À la demande" && line.phone && (
-        <p className="muted">Ligne sur réservation : <a href={`tel:${line.phone.replace(/\D/g, "")}`}>{line.phone.replaceAll(".", " ")}</a></p>
+        <p className="muted">Ligne sur réservation : <Phone number={line.phone} /></p>
       )}
       {detail.error && <Failed retry={detail.retry} />}
       {!detail.data && !detail.error && <Loading />}
@@ -78,7 +85,7 @@ function LineView({ slug }: { slug: string }) {
           <BusCount live={live} network={network} now={now} line={index} />
           <ol className="stops" style={{ "--line": line.color } as React.CSSProperties}>
             {direction.stops.map((s, i) => (
-              <li key={i}><Link href={`/arret?id=${network.stops[s].slug}`}>{network.stops[s].name}</Link></li>
+              <li key={i}><Link href={stopLink(network.stops[s].slug)}>{network.stops[s].name}</Link></li>
             ))}
           </ol>
           <p className="muted">Trajet le plus fréquent ; certaines courses desservent d'autres arrêts.</p>

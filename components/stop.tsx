@@ -2,9 +2,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useFavorites, useNetwork, useNow, useRealtime, useStopTimes } from "@/lib/client";
+import { useNetwork, useStopTimes } from "@/lib/hooks/data";
+import { useFavorites } from "@/lib/hooks/device";
+import { useNow, useRealtime } from "@/lib/hooks/live";
+import { HERE, tripLink } from "@/lib/links";
 import { departures } from "@/lib/schedule";
-import { Alerts, Badge, Departures, Expired, Failed, LiveState, Loading, Notice } from "./ui";
+import { Alerts, Badge, Departures, Expired, Failed, LiveState, Loading, Notice, Phone } from "./ui";
 
 export function StopPage() {
   const slug = useSearchParams().get("id") ?? "";
@@ -31,7 +34,7 @@ function StopView({ slug }: { slug: string }) {
   const lines = [...new Set(all?.map((d) => d.line))].sort((a, b) => a - b);
   const wanted = line !== undefined && lines.includes(line) ? line : undefined;
   const shown = all?.filter((d) => wanted === undefined || d.line === wanted);
-  const phones = [...new Set(shown?.filter((d) => d.onDemand).map((d) => network.lines[d.line].phone))].filter(Boolean);
+  const phones = [...new Set(shown?.filter((d) => d.onDemand).map((d) => network.lines[d.line].phone ?? ""))].filter(Boolean);
   const favorite = favorites.includes(slug);
   const ids = new Set(stop.lines.map((i) => network.lines[i].id));
   const alerts = live.rt?.alerts.filter((a) => a.stops.some((s) => stop.ids.includes(s)) || (!a.stops.length && a.routes.some((r) => ids.has(r)))) ?? [];
@@ -48,8 +51,8 @@ function StopView({ slug }: { slug: string }) {
         </button>
       </div>
       <div className="actions">
-        <Link className="button" href={`/itineraire?de=ici&vers=${slug}`}>Y aller</Link>
-        <Link className="button" href={`/itineraire?de=${slug}`}>Partir d'ici</Link>
+        <Link className="button" href={tripLink({ de: HERE, vers: slug })}>Y aller</Link>
+        <Link className="button" href={tripLink({ de: slug })}>Partir d'ici</Link>
         <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
       </div>
       <LiveState live={live} />
@@ -69,7 +72,7 @@ function StopView({ slug }: { slug: string }) {
         : <Departures list={shown.slice(0, count)} network={network} now={now} />}
       {shown && shown.length > count && <button className="button more" onClick={() => setCount(count + 20)}>Voir plus de passages</button>}
       {phones.map((p) => (
-        <p className="muted" key={p}>Passages sur réservation : <a href={`tel:${p!.replace(/\D/g, "")}`}>{p!.replaceAll(".", " ")}</a></p>
+        <p className="muted" key={p}>Passages sur réservation : <Phone number={p} /></p>
       ))}
     </>
   );

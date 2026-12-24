@@ -1,9 +1,6 @@
-import { MAX_AGE, onlyStops, REFRESH } from "@/lib/feed";
+import { MAX_AGE, onlyStops, REFRESH, SOURCE } from "@/lib/feed";
 import { emptyRealtime, readFeed } from "@/lib/realtime";
 import type { Realtime } from "@/lib/types";
-
-const URL =
-  "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/poitiers.pbf";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +8,7 @@ export const dynamic = "force-dynamic";
 let cached: { at: number; feed: Promise<Realtime> } | undefined;
 
 async function load() {
-  const res = await fetch(URL, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+  const res = await fetch(`${SOURCE}/poitiers.pbf`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return readFeed(new Uint8Array(await res.arrayBuffer()), emptyRealtime());
 }
@@ -25,7 +22,7 @@ export async function GET(request: Request) {
   try {
     const feed = await cached.feed;
     if (now - feed.ts > MAX_AGE) throw new Error(`flux figé depuis ${Math.round(now - feed.ts)} s`);
-    const ids = new globalThis.URL(request.url).searchParams.get("stops");
+    const ids = new URL(request.url).searchParams.get("stops");
     const body = ids === null ? feed : onlyStops(feed, new Set(ids.slice(0, 4000).split(",")));
     return Response.json(body, { headers: { "Cache-Control": "public, max-age=0, s-maxage=15" } });
   } catch (e) {

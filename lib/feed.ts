@@ -1,5 +1,9 @@
 import type { Realtime, TripUpdate } from "./types";
 
+/** Fichiers publiés par Grand Poitiers : gtfs.zip et poitiers.pbf. */
+export const SOURCE =
+  "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments";
+
 /** Au-delà, le flux est considéré comme en panne : un ancien temps réel ne doit pas passer pour l'actuel. */
 export const MAX_AGE = 180;
 /** Rythme de rafraîchissement du direct, en secondes. */

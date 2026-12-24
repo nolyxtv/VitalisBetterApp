@@ -1,11 +1,9 @@
 import { join } from "node:path";
 import { writeData } from "../lib/data";
-
-const URL =
-  "https://data.grandpoitiers.fr/data-fair/api/v1/datasets/offre-de-transport-du-reseau-vitalis/metadata-attachments/gtfs.zip";
+import { SOURCE } from "../lib/feed";
 
 try {
-  const res = await fetch(URL, { signal: AbortSignal.timeout(120_000) });
+  const res = await fetch(`${SOURCE}/gtfs.zip`, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`Téléchargement du GTFS : HTTP ${res.status}`);
   const changed = writeData(new Uint8Array(await res.arrayBuffer()), join(import.meta.dirname, "../public/data"));
   console.log(changed ? "Horaires mis à jour." : "Horaires déjà à jour.");

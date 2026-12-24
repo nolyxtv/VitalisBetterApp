@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useNetwork, useNow, useRealtime } from "@/lib/client";
+import { useNetwork } from "@/lib/hooks/data";
+import { useNow, useRealtime } from "@/lib/hooks/live";
 import { MapView } from "./map-view";
 import { BusCount, Failed, Loading } from "./ui";
 

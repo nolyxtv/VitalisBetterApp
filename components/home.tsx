@@ -1,12 +1,17 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useFavorites, useNetwork, useNow, usePosition, useRealtime, useStopTimes, type Live } from "@/lib/client";
+import { useNetwork, useStopTimes } from "@/lib/hooks/data";
+import { useFavorites, usePosition } from "@/lib/hooks/device";
+import { useNow, useRealtime, type Live } from "@/lib/hooks/live";
+import { searchLines } from "@/lib/lines";
+import { HERE, lineLink, stopLink, tripLink } from "@/lib/links";
 import { departures, distance } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
-import { SavedTrips } from "./trips";
-import { Departures, Expired, Failed, LiveState, Loading, Notice, StopLink } from "./ui";
+import { SavedTrips } from "./saved-trips";
+import { Departures, Expired, Failed, LineRow, LiveState, Loading, Notice, StopLink } from "./ui";
 
 function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; now: number; live: Live }) {
   const times = useStopTimes(stop.slug);
@@ -14,8 +19,8 @@ function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; 
   return (
     <section className="card">
       <div className="heading">
-        <h3><Link href={`/arret?id=${stop.slug}`}>{stop.name}</Link></h3>
-        <Link className="go" href={`/itineraire?de=ici&vers=${stop.slug}`}>Y aller<span className="sr"> : {stop.name}</span></Link>
+        <h3><Link href={stopLink(stop.slug)}>{stop.name}</Link></h3>
+        <Link className="go" href={tripLink({ de: HERE, vers: stop.slug })}>Y aller<span className="sr"> : {stop.name}</span></Link>
       </div>
       {times.error ? <p className="muted">Horaires indisponibles hors ligne.</p>
         : !list ? <Loading />
@@ -60,41 +65,58 @@ export function Home() {
   const network = net.data;
   const favorites = useMemo(() => list.flatMap((slug) => network?.stops.find((s) => s.slug === slug) ?? []), [list, network]);
   const live = useRealtime(now, favorites.flatMap((s) => s.ids));
-  const results = useMemo(() => (network ? searchStops(network.stops, query) : []), [network, query]);
+  const router = useRouter();
+  const stops = useMemo(() => (network ? searchStops(network.stops, query) : []), [network, query]);
+  const lines = useMemo(() => (network ? searchLines(network.lines, query).slice(0, 4) : []), [network, query]);
+  // Un numéro désigne d'abord une ligne, un mot d'abord un arrêt.
+  const linesFirst = lines.length > 0 && (/^\s*\w?\d/.test(query) || !stops.length);
+  const first = linesFirst ? lineLink(lines[0].slug) : stops.length ? stopLink(stops[0].slug) : undefined;
+
+  const foundLines = lines.length > 0 && (
+    <section>
+      <h2>Lignes</h2>
+      <div className="list">{lines.map((l) => <LineRow key={l.id} line={l} />)}</div>
+    </section>
+  );
 
   return (
     <>
       <div className="hero">
         <h1>Où prenez-vous le bus ?</h1>
-        <input
-          type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Notre-Dame, Gare, Campus…" aria-label="Chercher un arrêt" autoComplete="off" enterKeyHint="search"
-        />
+        <form role="search" onSubmit={(e) => { e.preventDefault(); if (first) router.push(first); }}>
+          <input
+            type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Un arrêt ou une ligne" aria-label="Chercher un arrêt ou une ligne" autoComplete="off" enterKeyHint="search"
+          />
+        </form>
       </div>
       {net.error && <Failed retry={net.retry} />}
       {!network && !net.error && <Loading />}
       {network && <Expired network={network} now={now} />}
       {network && query.trim() && (
-        <section aria-live="polite">
-          <h2>Arrêts trouvés</h2>
-          {results.length
-            ? <div className="list">{results.map((s) => <StopLink key={s.slug} stop={s} network={network} />)}</div>
-            : <p className="muted">Aucun arrêt ne correspond à « {query.trim()} ».</p>}
-        </section>
+        <div className="results" aria-live="polite">
+          {linesFirst && foundLines}
+          {stops.length > 0 && (
+            <section>
+              <h2>Arrêts</h2>
+              <div className="list">{stops.map((s) => <StopLink key={s.slug} stop={s} network={network} />)}</div>
+            </section>
+          )}
+          {!linesFirst && foundLines}
+          {!first && <p className="muted">Aucun arrêt ni ligne ne correspond à « {query.trim()} ».</p>}
+        </div>
       )}
       {network && !query.trim() && (
         <>
-          <section>
-            <div className="heading">
-              <h2>Mes arrêts</h2>
-              {favorites.length > 0 && <LiveState live={live} />}
-            </div>
-            {favorites.length
-              ? favorites.map((s) => <Favorite key={s.slug} stop={s} network={network} now={now} live={live} />)
-              : <p className="muted">Ajoutez un arrêt avec l'étoile : ses prochains bus s'afficheront ici.</p>}
-          </section>
+          {favorites.length > 0 && (
+            <section>
+              <div className="heading"><h2>Mes arrêts</h2><LiveState live={live} /></div>
+              {favorites.map((s) => <Favorite key={s.slug} stop={s} network={network} now={now} live={live} />)}
+            </section>
+          )}
           <SavedTrips network={network} now={now} />
           <Nearby network={network} />
+          {!favorites.length && <p className="muted">Sur la page d'un arrêt, touchez l'étoile : ses prochains bus s'afficheront ici.</p>}
         </>
       )}
     </>

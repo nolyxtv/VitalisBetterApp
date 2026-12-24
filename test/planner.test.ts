@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { along, decode, encode, lengths, meters, simplify, type Point } from "../lib/geo";
 import { compile } from "../lib/gtfs";
+import { searchLines } from "../lib/lines";
 import { cut } from "../lib/paths";
 import { createPlanner, type BusLeg } from "../lib/planner";
 import { buses } from "../lib/positions";
@@ -85,4 +86,14 @@ test("tracé en boucle : les distances du GTFS choisissent le bon passage", () =
   assert.ok(Math.abs(lengths(decode(path)).at(-1)! - meters(loop[4], loop[5])) < 5);
   assert.deepEqual(cut(loop, [calls[0], { id: "3", at: [46.6, 0.3], dist: 0 }]), []);
   assert.deepEqual(along(loop, cum, 1e9), loop[5]);
+});
+
+test("recherche de ligne : numéro exact, début de numéro, nom, scolaires en dernier", () => {
+  const line = (short: string, long: string) => ({ id: short, slug: short, short, long, color: "", text: "" });
+  const lines = [line("11", "Migné-Laborit"), line("S1", "Scolaire S1"), line("1E", "Futuroscope"), line("1", "Milétrie-Futuroscope LPI"), line("100", "Scolaire 100")];
+  const find = (q: string) => searchLines(lines, q).map((l) => l.short);
+  assert.deepEqual(find("1"), ["1", "11", "1E", "100"]);
+  assert.deepEqual(find("futuro"), ["1E", "1"]);
+  assert.deepEqual(find("miletrie"), ["1"]);
+  assert.deepEqual(find(""), []);
 });

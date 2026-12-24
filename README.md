@@ -22,6 +22,7 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/paths.ts` : découpe les tracés du GTFS entre arrêts (`paths.json`).
 - `lib/positions.ts` : position des bus sur la carte, **estimée** le long de ces tracés d'après leurs heures en direct aux arrêts.
 - `lib/planner.ts` : itinéraires avec correspondances (algorithme RAPTOR), calculés sur l'appareil à partir de `planner.json`, direct compris. Trois bus au plus, circuits scolaires exclus, marche estimée à vol d'oiseau + 30 %.
+- `lib/hooks/` : chargement des fichiers (`data.ts`), heure et direct (`live.ts`), favoris et position (`device.ts`), trajets (`journeys.ts`).
 - `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 - `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.
 

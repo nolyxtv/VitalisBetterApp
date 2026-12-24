@@ -1,0 +1,25 @@
+"use client";
+import { useMemo } from "react";
+import { HERE } from "../links";
+import { createPlanner, type Place } from "../planner";
+import type { Network } from "../types";
+import { usePlanner } from "./data";
+import type { Position } from "./device";
+import type { Live } from "./live";
+
+export const nameOf = (network: Network, slug: string) => (slug === HERE ? "Ma position" : network.stops.find((s) => s.slug === slug)?.name);
+
+export function placeOf(network: Network, slug: string, here?: Position): Place | undefined {
+  if (slug === HERE) return here;
+  const stop = network.stops.findIndex((s) => s.slug === slug);
+  return stop < 0 ? undefined : { stop };
+}
+
+/** Prochains trajets, recalculés quand `time` ou le direct change. */
+export function useJourneys(network: Network | undefined, live: Live, time: number, from?: Place, to?: Place, count?: number) {
+  const planner = usePlanner(!!from && !!to);
+  const rt = live.rt;
+  const plan = useMemo(() => network && planner.data && createPlanner(network, planner.data, time, rt), [network, planner.data, time, rt]);
+  const list = useMemo(() => (plan && from && to ? plan(from, to, count) : undefined), [plan, from, to, count]);
+  return { list, error: planner.error, retry: planner.retry };
+}

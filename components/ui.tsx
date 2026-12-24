@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Live } from "@/lib/client";
-import { category } from "@/lib/lines";
+import type { Live } from "@/lib/hooks/live";
+import { usualLines } from "@/lib/lines";
+import { lineLink, stopLink } from "@/lib/links";
 import { buses } from "@/lib/positions";
-import { activeAlerts, clock, dayKey, type Departure } from "@/lib/schedule";
+import { activeAlerts, clock, dayKey, frenchDate, type Departure } from "@/lib/schedule";
 import type { Alert, Line, Network, Stop } from "@/lib/types";
 
 export function Badge({ line }: { line: Line }) {
@@ -35,8 +36,7 @@ export const Failed = ({ retry }: { retry: () => void }) => (
 
 export function Expired({ network, now }: { network: Network; now: number }) {
   if (dayKey(now) <= network.to) return null;
-  const d = network.to;
-  return <Notice>Ces horaires ont expiré le {d.slice(6)}/{d.slice(4, 6)}/{d.slice(0, 4)}. Vérifiez sur le site de Vitalis.</Notice>;
+  return <Notice>Ces horaires ont expiré le {frenchDate(network.to)}. Vérifiez sur le site de Vitalis.</Notice>;
 }
 
 export function LiveState({ live }: { live: Live }) {
@@ -53,11 +53,12 @@ function Wait({ d, now }: { d: Departure; now: number }) {
   return <span className="wait"><b>{minutes}</b> min</span>;
 }
 
-function detail(d: Departure) {
+function detail(d: Departure, now: number) {
   if (d.status === "canceled") return "Supprimé";
   if (d.status === "skipped") return "Arrêt non desservi";
   const late = Math.round((d.expected - d.scheduled) / 60);
-  if (!d.live) return `Théorique, ${clock(d.scheduled)}`;
+  // Au-delà d'une heure, l'heure est déjà affichée en grand.
+  if (!d.live) return d.expected - now >= 3600 ? "Théorique" : `Théorique, ${clock(d.scheduled)}`;
   if (late >= 1) return `${clock(d.expected)}, retard ${late} min`;
   if (late <= -1) return `${clock(d.expected)}, avance ${-late} min`;
   return `${clock(d.expected)}, à l'heure`;
@@ -74,18 +75,18 @@ export function Departures({ list, network, now }: { list: Departure[]; network:
         return (
           <li key={d.key} className={`${d.live ? "is-live" : ""} ${d.status !== "ok" ? "is-off" : ""}`}>
             {first && <p className="day">Demain</p>}
-            <div className="departure">
+            <Link className="departure" href={lineLink(network.lines[d.line].slug, d.headsign)}>
               <Badge line={network.lines[d.line]} />
               <div className="to">
                 <span>{d.headsign}</span>
                 <small>
                   {d.live && d.status === "ok" && <><i className="dot" /><span className="sr">En direct, </span></>}
-                  {detail(d)}
+                  {detail(d, now)}
                   {d.onDemand && " · sur réservation"}
                 </small>
               </div>
               <Wait d={d} now={now} />
-            </div>
+            </Link>
           </li>
         );
       })}
@@ -94,10 +95,9 @@ export function Departures({ list, network, now }: { list: Departure[]; network:
 }
 
 export function StopLink({ stop, network, note }: { stop: Stop; network: Network; note?: string }) {
-  // Les lignes scolaires, très nombreuses, noieraient les autres.
-  const lines = stop.lines.map((i) => network.lines[i]).filter((l) => category(l) !== "Scolaires");
+  const lines = usualLines(network, stop);
   return (
-    <Link className="row" href={`/arret?id=${stop.slug}`}>
+    <Link className="row" href={stopLink(stop.slug)}>
       <span className="name">{stop.name}</span>
       {note && <small>{note}</small>}
       <span className="badges">
@@ -107,6 +107,17 @@ export function StopLink({ stop, network, note }: { stop: Stop; network: Network
     </Link>
   );
 }
+
+export const LineRow = ({ line }: { line: Line }) => (
+  <Link className="row line" href={lineLink(line.slug)}>
+    <Badge line={line} />
+    <span className="name">{line.long || `Ligne ${line.short}`}</span>
+  </Link>
+);
+
+export const Phone = ({ number }: { number: string }) => (
+  <a href={`tel:${number.replace(/\D/g, "")}`}>{number.replaceAll(".", "\u00a0")}</a>
+);
 
 export function Alerts({ alerts, now }: { alerts: Alert[]; now: number }) {
   return activeAlerts(alerts, now).map((a) => (

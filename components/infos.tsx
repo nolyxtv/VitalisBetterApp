@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useNetwork, useNow, useRealtime } from "@/lib/client";
+import { useNetwork } from "@/lib/hooks/data";
+import { useNow, useRealtime } from "@/lib/hooks/live";
 import { canInstall, install, onInstallChange } from "@/lib/install";
-import { activeAlerts } from "@/lib/schedule";
+import { activeAlerts, frenchDate } from "@/lib/schedule";
 import { Alerts, Expired } from "./ui";
 
 function Install() {
@@ -38,8 +39,6 @@ function Install() {
   );
 }
 
-const date = (d: string) => `${d.slice(6)}/${d.slice(4, 6)}/${d.slice(0, 4)}`;
-
 export function InfosPage() {
   const { data: network } = useNetwork();
   const now = useNow();
@@ -61,7 +60,7 @@ export function InfosPage() {
         <p>
           Données : <a href="https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt" target="_blank" rel="noreferrer">Grand Poitiers Open Data, réseau urbain Vitalis</a>,
           sous licence <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noreferrer">ODbL</a>.
-          {network && ` Horaires valables du ${date(network.from)} au ${date(network.to)}.`}
+          {network && ` Horaires valables du ${frenchDate(network.from)} au ${frenchDate(network.to)}.`}
         </p>
         <p>Vos favoris restent sur cet appareil. Votre position sert seulement à trouver les arrêts proches et n'est pas envoyée.</p>
       </section>

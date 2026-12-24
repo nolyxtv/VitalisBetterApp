@@ -3,14 +3,17 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePaths, usePosition, type Live } from "@/lib/client";
+import { usePaths } from "@/lib/hooks/data";
+import { usePosition } from "@/lib/hooks/device";
+import type { Live } from "@/lib/hooks/live";
 import type { Point } from "@/lib/geo";
-import { category } from "@/lib/lines";
+import { usualLines } from "@/lib/lines";
+import { HERE, stopLink, tripLink } from "@/lib/links";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
 import { signReady, StopSign } from "./stop-layer";
 
-export type MapProps = {
+type MapProps = {
   network: Network;
   live: Live;
   now: number;
@@ -63,7 +66,6 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const known = markers.current;
     return () => { m.remove(); known.clear(); map.current = null; framed.current = false; };
     // La carte n'est créée qu'une fois.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -72,13 +74,13 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const renderer = L.canvas({ pane: "arrets", padding: 0.1 });
     const shown = new Map<Stop, L.CircleMarker>();
     const wanted = stops ? [...new Set(stops)].map((i) => network.stops[i]) : network.stops;
-    const usual = new Map(wanted.map((s) => [s, s.lines.filter((i) => category(network.lines[i]) !== "Scolaires").length]));
+    const usual = new Map(wanted.map((s) => [s, usualLines(network, s).length]));
     const popup = (s: Stop) => {
       const el = document.createElement("div");
       el.className = "stop-popup";
-      const badges = s.lines.map((i) => network.lines[i]).filter((l) => category(l) !== "Scolaires").slice(0, 10)
+      const badges = usualLines(network, s).slice(0, 10)
         .map((l) => `<span class="badge" style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`).join("");
-      el.innerHTML = `<strong>${escape(s.name)}</strong><div class="badges">${badges}</div><p><a href="/arret?id=${s.slug}">Prochains bus</a><a href="/itineraire?de=ici&vers=${s.slug}">Y aller</a></p>`;
+      el.innerHTML = `<strong>${escape(s.name)}</strong><div class="badges">${badges}</div><p><a href="${stopLink(s.slug)}">Prochains bus</a><a href="${tripLink({ de: HERE, vers: s.slug })}">Y aller</a></p>`;
       el.addEventListener("click", (e) => {
         const a = (e.target as Element).closest("a");
         if (!a || e.ctrlKey || e.metaKey) return;
@@ -124,7 +126,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     return () => { layer.remove(); };
   }, [lines]);
 
-  const all = useMemo(() => (live.rt ? buses(network, live.rt, now, paths.data) : []), [network, live.rt, now, paths.data]);
+  const all = useMemo(() => (live.rt ? buses(network, live.rt, now, paths) : []), [network, live.rt, now, paths]);
   const filter = useRef(show);
   filter.current = show;
 
@@ -163,7 +165,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
   useEffect(() => {
     if (!trip) return;
-    const points = tripRoute(network, paths.data ?? {}, trip);
+    const points = tripRoute(network, paths ?? {}, trip);
     if (points.length < 2) return;
     const color = network.lines.find((l) => l.id === trip.route)?.color ?? "#00525e";
     const layer = L.layerGroup([
@@ -171,7 +173,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       L.polyline(points, { color, weight: 5, interactive: false }),
     ]).addTo(map.current!);
     return () => { layer.remove(); };
-  }, [trip, network, paths.data]);
+  }, [trip, network, paths]);
 
   useEffect(() => {
     if (!position.here) return;
