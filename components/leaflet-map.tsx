@@ -8,6 +8,7 @@ import type { Point } from "@/lib/geo";
 import { category } from "@/lib/lines";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
+import { signReady, StopSign } from "./stop-layer";
 
 export type MapProps = {
   network: Network;
@@ -24,18 +25,8 @@ export type MapProps = {
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const sign = (size: number) =>
-  L.divIcon({
-    className: "stop-sign",
-    iconSize: [size, size * 1.35],
-    iconAnchor: [size / 2, size * 1.35],
-    popupAnchor: [0, -size * 1.2],
-    html: `<svg viewBox="0 0 20 27" aria-hidden="true"><path d="M10 18v8.500" stroke="#04262c" stroke-width="2" stroke-linecap="round"/><rect x="1" y="1" width="18" height="18" rx="4.500" fill="#00525e" stroke="#fff" stroke-width="1.500"/><path d="M5.500 6.200A1.700 1.700 0 0 1 7.200 4.500h5.600a1.700 1.700 0 0 1 1.700 1.700V14h-1v1.300h-1.800V14H8.300v1.300H6.500V14h-1z" fill="#fff"/><path d="M7 6.300h6v3.700H7z" fill="#00525e"/><circle cx="7.500" cy="12" r=".8" fill="#00525e"/><circle cx="12.500" cy="12" r=".8" fill="#00525e"/></svg>`,
-  });
-const [big, small] = [sign(24), sign(18)];
-
-/** De loin, seuls les arrêts les mieux desservis restent, sinon la carte est illisible. */
-const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : 8);
+/** De loin, seuls les arrêts les mieux desservis restent, puis seulement les bus. */
+const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : Infinity);
 
 export default function LeafletMap({ network, live, now, lines, stops, show, focus }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -53,11 +44,20 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
+      // Pas de nouvelles tuiles au milieu d'un geste : la carte reste fluide et se précise à la fin.
+      updateWhenZooming: false,
+      updateWhenIdle: true,
+      keepBuffer: 4,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(m);
+    // Arrêts au-dessus des tracés, sous les bus.
+    m.createPane("arrets").style.zIndex = "450";
     // Le glissement des bus est coupé pendant un zoom, sinon ils traversent la carte.
     const still = () => box.current?.classList.add("zooming");
-    const move = () => requestAnimationFrame(() => box.current?.classList.remove("zooming"));
+    const move = () => {
+      box.current?.classList.toggle("far", m.getZoom() < 14);
+      requestAnimationFrame(() => box.current?.classList.remove("zooming"));
+    };
     m.on("zoomstart", still).on("zoomend", move);
     m.on("click", () => setSelected(undefined));
     const known = markers.current;
@@ -66,11 +66,11 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Arrêts : seulement ceux à l'écran, pour rester fluide.
   useEffect(() => {
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
-    const shown = new Map<Stop, L.Marker>();
+    const renderer = L.canvas({ pane: "arrets", padding: 0.1 });
+    const shown = new Map<Stop, L.CircleMarker>();
     const wanted = stops ? [...new Set(stops)].map((i) => network.stops[i]) : network.stops;
     const usual = new Map(wanted.map((s) => [s, s.lines.filter((i) => category(network.lines[i]) !== "Scolaires").length]));
     const popup = (s: Stop) => {
@@ -93,21 +93,22 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       stops ? wanted.length <= 8 || zoom >= 14 || ends.has(s) : usual.get(s)! >= minLines(zoom);
     const draw = () => {
       const zoom = m.getZoom();
-      const view = m.getBounds().pad(0.2);
       for (const s of wanted) {
-        const visible = s.slug === focus || (view.contains([s.lat, s.lon]) && enough(s, zoom));
         const old = shown.get(s);
-        const icon = zoom >= 15 || s.slug === focus ? big : small;
-        if (!visible) { if (old && !old.isPopupOpen()) { old.remove(); shown.delete(s); } }
-        else if (!old) shown.set(s, L.marker([s.lat, s.lon], { icon, alt: `Arrêt ${s.name}`, title: s.name }).bindPopup(() => popup(s)).addTo(layer));
-        else if (old.getIcon() !== icon) old.setIcon(icon);
+        if (s.slug === focus || enough(s, zoom)) {
+          if (old) continue;
+          const mark = new StopSign([s.lat, s.lon], { renderer }).bindPopup(() => popup(s), { offset: [0, -22] });
+          shown.set(s, mark.addTo(layer));
+        } else if (old && !old.isPopupOpen()) { layer.removeLayer(old); shown.delete(s); }
       }
     };
     draw();
-    m.on("moveend", draw);
+    m.on("zoomend", draw);
+    let alive = true;
+    signReady().then(() => { if (alive) shown.forEach((mark) => mark.redraw()); });
     const target = focus && network.stops.find((s) => s.slug === focus);
     if (target) { m.setView([target.lat, target.lon], 17, { animate: false }); shown.get(target)?.openPopup(); }
-    return () => { m.off("moveend", draw); layer.remove(); };
+    return () => { alive = false; m.off("zoomend", draw); layer.remove(); renderer.remove(); };
   }, [network, stops, focus, router]);
 
   useEffect(() => {
@@ -123,28 +124,40 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     return () => { layer.remove(); };
   }, [lines]);
 
-  const list = useMemo(
-    () => (live.rt ? buses(network, live.rt, now, paths.data) : []),
-    [network, live.rt, now, paths.data],
-  ).filter((b) => !show || show(b));
+  const all = useMemo(() => (live.rt ? buses(network, live.rt, now, paths.data) : []), [network, live.rt, now, paths.data]);
+  const filter = useRef(show);
+  filter.current = show;
 
+  // Seuls les bus à l'écran sont sur la carte.
   useEffect(() => {
+    const m = map.current!;
     const known = markers.current;
-    const seen = new Set(list.map((b) => b.id));
-    for (const [id, marker] of known) if (!seen.has(id)) { marker.remove(); known.delete(id); }
-    for (const b of list) {
-      const l = network.lines[b.line];
-      const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}`;
-      const old = known.get(b.id);
-      if (old) { old.setLatLng([b.lat, b.lon]).setPopupContent(text); continue; }
-      const icon = L.divIcon({
-        className: "bus", iconSize: [38, 26],
-        html: `<span style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`,
-      });
-      const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
-      known.set(b.id, marker.bindPopup(text).on("click", () => setSelected(b.id)).addTo(map.current!));
-    }
-  });
+    const place = () => {
+      const view = m.getBounds().pad(0.15);
+      const list = all.filter((b) => (!filter.current || filter.current(b)) && view.contains([b.lat, b.lon]));
+      const seen = new Set(list.map((b) => b.id));
+      for (const [id, marker] of known) if (!seen.has(id)) { marker.remove(); known.delete(id); }
+      for (const b of list) {
+        const l = network.lines[b.line];
+        const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}`;
+        const old = known.get(b.id);
+        if (old) {
+          if (!old.getLatLng().equals([b.lat, b.lon])) old.setLatLng([b.lat, b.lon]);
+          if (old.getPopup()?.getContent() !== text) old.setPopupContent(text);
+          continue;
+        }
+        const icon = L.divIcon({
+          className: "bus", iconSize: [38, 26],
+          html: `<span style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`,
+        });
+        const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
+        known.set(b.id, marker.bindPopup(text).on("click", () => setSelected(b.id)).addTo(m));
+      }
+    };
+    place();
+    m.on("moveend", place);
+    return () => { m.off("moveend", place); };
+  }, [all, network]);
 
   // Trajet du bus touché
   const trip = selected && !lines ? live.rt?.trips[selected] : undefined;

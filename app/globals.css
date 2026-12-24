@@ -134,12 +134,11 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .wide > .notice { margin: 1rem; }
 @media (min-width: 48rem) { .wide .map { height: calc(100dvh - 6.5rem); } }
 @media (max-width: 47.99rem) { main.wide { padding-bottom: 0; } }
-.bus span { display: grid; place-items: center; height: 100%; border-radius: .4rem; border: 2px solid #fff; box-shadow: 0 1px 4px #0008; font: 700 .75rem/1 system-ui, sans-serif; }
+.bus span { display: grid; place-items: center; height: 100%; border-radius: .4rem; border: 2px solid #fff; font: 700 .75rem/1 system-ui, sans-serif; }
 
 .map-box { position: relative; isolation: isolate; }
 .locate { position: absolute; right: .75rem; bottom: 2rem; z-index: 1000; padding: 0; width: 2.75rem; display: grid; place-items: center; }
 .map-error { position: absolute; inset: auto 4.25rem 2rem .75rem; z-index: 1000; background: var(--surface); border-radius: .6rem; padding: .6rem .8rem; }
-.stop-sign svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px #0006); }
 .leaflet-container { font: inherit; }
 .leaflet-popup-content { font-size: .9375rem; line-height: 1.4; }
 .stop-popup { display: grid; gap: .4rem; }
@@ -184,3 +183,8 @@ main .legs:not(.stops) { list-style: none; padding: 0; display: grid; gap: .9rem
 .saved { display: grid; gap: .6rem; padding: .9rem 1rem; color: inherit; text-decoration: none; }
 .saved:hover { background: var(--soft); }
 .saved .muted { padding: 0; }
+/* Couche à part : le zoom la redimensionne sans la redessiner. */
+.leaflet-arrets-pane canvas { will-change: transform; }
+.far .bus span { transform: scale(.62); }
+/* Leaflet donne le focus à la carte dès qu'on la touche. */
+.map:focus-visible { outline: none; }
