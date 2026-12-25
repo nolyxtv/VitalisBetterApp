@@ -9,6 +9,7 @@ import { usePaths } from "@/lib/hooks/data";
 import type { Live } from "@/lib/hooks/live";
 import { stopLink } from "@/lib/links";
 import type { BusLeg, Journey } from "@/lib/planner";
+import { rideLink } from "@/lib/ride";
 import { route } from "@/lib/positions";
 import { clock, dayKey, frenchDate } from "@/lib/schedule";
 import type { Network } from "@/lib/types";
@@ -82,6 +83,7 @@ function Details({ j, network, live, now, target, goal, ends }: { j: Journey; ne
                   {l.onDemand && " · sur réservation"}
                   {l.onDemand && network.lines[l.line].phone && <> au <Phone number={network.lines[l.line].phone!} /></>}
                 </small>
+                <Link className="button follow" href={rideLink(...rides.slice(rides.indexOf(l)).map((r) => ({ trip: r.trip, day: r.day, board: r.board, alight: r.alight })))}>Suivre ce bus</Link>
               </div>
             </li>
           ),

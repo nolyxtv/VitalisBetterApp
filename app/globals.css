@@ -94,7 +94,9 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .legend .live { margin: 0; vertical-align: 0; }
 .times { display: grid; gap: .9rem; padding: 0 1rem 1rem; }
 .times ul { list-style: none; margin: 0; padding: 0; }
-.times li { display: grid; grid-template-columns: 3.4rem 1fr; gap: .8rem; align-items: baseline; padding: .3rem 0; font-variant-numeric: tabular-nums; }
+.times li a { font-weight: 700; padding: .3rem 0 .3rem .5rem; }
+.sign .times a:not(.button) { color: #fff; }
+.times li { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: .8rem; align-items: baseline; padding: .3rem 0; font-variant-numeric: tabular-nums; }
 
 /* Le premier bus, présenté comme la girouette d'un bus. */
 .sign { min-height: 5.75rem; border-radius: var(--radius); background: var(--sign); color: #fff; }
@@ -202,6 +204,27 @@ input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .anchor.empty { background: none; box-shadow: inset 0 0 0 1.5px var(--rule); }
 .anchor-edit { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: start; }
 .anchor-edit .button { margin-top: 1.75rem; }
+
+/* ---- Mon bus ---- */
+.ride-title { display: flex; align-items: center; gap: .75rem; font-size: 1.375rem; }
+.order { display: grid; gap: .3rem; padding: 1.25rem; border-radius: var(--radius); background: var(--sign); color: #fff; }
+.order p { color: #a9c3c7; }
+.order p:first-child { color: #fff; font-size: 1.1875rem; font-weight: 700; }
+.order strong { font-size: 2.5rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--amber); overflow-wrap: anywhere; }
+@media (max-width: 22.5rem) { .order strong { font-size: 2rem; } }
+.order .live { color: inherit; vertical-align: .55em; width: 16px; height: 16px; }
+.order.urgent { background: var(--amber); }
+.order.urgent :is(p, p:first-child, strong) { color: #04262c; }
+.next-ride { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.next-ride :is(strong, small) { display: block; line-height: 1.35; }
+.ride-stops button { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; width: 100%; min-height: 2.75rem; padding: .5rem 0; border: 0; background: none; text-align: left; }
+.ride-stops button:disabled { cursor: default; }
+.ride-stops strong { font-weight: 500; }
+.ride-stops small { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ride-stops .mine :is(strong, small) { font-weight: 800; color: var(--link); }
+.ride-stops .mine::after { background: var(--ink); }
+.recenter { position: absolute; left: .75rem; bottom: 2rem; z-index: 1000; }
+.legs .follow { display: inline-flex; margin-top: .6rem; }
 
 /* ---- Trajets ---- */
 .trip summary, .trip-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem .75rem; }

@@ -7,6 +7,8 @@ export type BusLeg = {
   kind: "bus"; line: number; headsign: string; trip: string; from: number; to: number;
   /** Quais desservis, montée et descente comprises. */
   quays: string[];
+  /** Jour de la course et numéros d'ordre de montée et de descente, pour la suivre. */
+  day: string; board: number; alight: number;
   dep: number; arr: number; scheduled: number; live: boolean; onDemand: boolean;
 };
 export type Journey = { dep: number; arr: number; legs: (WalkLeg | BusLeg)[] };
@@ -24,11 +26,11 @@ export const REACH = 1200;
 /** Durée de marche : détour de 30 % par rapport à la ligne droite, 4,5 km/h. */
 export const walkTime = (meters: number) => Math.round((meters * 1.3) / 1.25);
 
-type Course = { trip: string; start: number; offsets: number[]; times: number[]; live: boolean };
+type Course = { trip: string; day: string; start: number; offsets: number[]; times: number[]; live: boolean };
 type Access = Map<number, number>;
 
 /** Heures d'une course avec le direct ; un arrêt non desservi vaut NaN. Undefined si la course est supprimée. */
-function liveTimes(times: number[], seqs: number[], update: TripUpdate): number[] | undefined {
+export function liveTimes(times: number[], seqs: number[], update: TripUpdate): number[] | undefined {
   if (update.canceled) return undefined;
   const bySeq = new Map(update.stops.map((s) => [s.seq, s]));
   let delay = update.stops.length ? undefined : update.delay;
@@ -69,7 +71,7 @@ export function createPlanner(network: Network, planner: Planner, time: number, 
         const applies = update && (update.date ? update.date === day : Math.abs(begin - time) < 3 * 3600);
         const planned = offsets.map((o) => begin + o);
         const times = applies ? liveTimes(planned, p.seqs, update) : planned;
-        if (times) courses.push({ trip, start: begin, offsets, times, live: !!applies });
+        if (times) courses.push({ trip, day, start: begin, offsets, times, live: !!applies });
       }
     const stops = p.quays.map((q) => quayGroup[q]);
     // Une course qui saute des arrêts est traitée à part, pour ne pas masquer la suivante.
@@ -164,6 +166,7 @@ export function createPlanner(network: Network, planner: Planner, time: number, 
         const dep = r.course.times[r.on];
         legs.unshift({
           kind: "bus", line: p.line, headsign: p.headsign, trip: r.course.trip, from: board, to: s,
+          day: r.course.day, board: p.seqs[r.on], alight: p.seqs[r.off],
           quays: p.quays.slice(r.on, r.off + 1).map((q) => planner.quays[q]),
           dep, arr: r.course.times[r.off], scheduled: r.course.start + r.course.offsets[r.on],
           live: r.course.live, onDemand: (p.rules[r.on] & 4) > 0,

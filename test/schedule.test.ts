@@ -105,7 +105,7 @@ test("recherche sans accents, par début de mot", () => {
 
 test("les passages se regroupent par ligne et destination, un bus supprimé ne passe pas en tête", () => {
   const d = (line: number, headsign: string, expected: number, status: Departure["status"] = "ok"): Departure =>
-    ({ key: `${line}${headsign}${expected}`, line, headsign, scheduled: expected, expected, live: false, status, onDemand: false });
+    ({ key: `${line}${headsign}${expected}`, trip: "", day: "", seq: 1, line, headsign, scheduled: expected, expected, live: false, status, onDemand: false });
   const groups = groupDepartures([d(1, "Gare", 10, "canceled"), d(3, "Nord", 15, "canceled"), d(2, "Gare", 20), d(1, "Campus", 30), d(1, "Gare", 40)]);
   assert.deepEqual(groups.map((g) => [g.line, g.headsign, g.next.expected, g.list.length]), [[2, "Gare", 20, 1], [1, "Campus", 30, 1], [1, "Gare", 40, 2], [3, "Nord", 15, 1]]);
 });

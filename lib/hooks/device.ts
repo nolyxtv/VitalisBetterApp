@@ -48,6 +48,43 @@ export function useAnchors() {
   return { anchors, set };
 }
 
+/** Bus suivi, pour le retrouver depuis l'accueil. */
+export type Followed = { link: string; line: string; target: string; until: number };
+
+const keepFollowed = (ride?: Followed) => {
+  try { ride ? localStorage.setItem("suivi", JSON.stringify(ride)) : localStorage.removeItem("suivi"); } catch { /* stockage refusé par le navigateur */ }
+  listeners.forEach((f) => f());
+};
+const forget = () => keepFollowed();
+
+export function useFollowed() {
+  const raw = useSyncExternalStore(subscribe, () => readRaw("suivi"), () => "[]");
+  const ride = useMemo<Followed | undefined>(() => {
+    try {
+      const v = JSON.parse(raw);
+      return typeof v?.link === "string" && v.link.startsWith("/bus?") ? v : undefined;
+    } catch { return undefined; }
+  }, [raw]);
+  return { ride, follow: keepFollowed, stop: forget };
+}
+
+/** Garde l'écran allumé tant que `wanted`, si l'appareil le permet. */
+export function useAwake(wanted: boolean) {
+  useEffect(() => {
+    if (!wanted || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | undefined;
+    let over = false;
+    // Le navigateur rend l'écran à chaque passage en arrière-plan : on redemande au retour.
+    const ask = () => {
+      if (document.hidden) return;
+      navigator.wakeLock.request("screen").then((l) => { if (over) l.release(); else lock = l; }, () => {});
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => { over = true; lock?.release(); document.removeEventListener("visibilitychange", ask); };
+  }, [wanted]);
+}
+
 export type Position = { lat: number; lon: number };
 /** Position avec sa marge d'erreur en mètres. */
 export type Fix = Position & { accuracy: number };

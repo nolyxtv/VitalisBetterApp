@@ -12,6 +12,7 @@ import { departures, distance, groupDepartures } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
 import { Anchors } from "./anchors";
+import { FollowedRide } from "./ride";
 import { SavedTrips } from "./saved-trips";
 import { Banner, Expired, Failed, GroupRow, LineRow, LiveDown, Loading, Notice, StopLink } from "./ui";
 
@@ -113,6 +114,7 @@ export function Home() {
       )}
       {network && !query.trim() && (
         <>
+          <FollowedRide network={network} now={now} />
           <Anchors network={network} favorites={favorites} />
           {favorites.length > 0 && (
             <section>

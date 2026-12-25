@@ -9,6 +9,8 @@ import type { Live } from "@/lib/hooks/live";
 import type { Point } from "@/lib/geo";
 import { usualLines } from "@/lib/lines";
 import { HERE, stopLink, tripLink } from "@/lib/links";
+import { rideLink } from "@/lib/ride";
+import { dayKey } from "@/lib/schedule";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
 import { signReady, StopSign } from "./stop-layer";
@@ -24,6 +26,8 @@ type MapProps = {
   show?: (bus: Bus) => boolean;
   /** Arrêt sur lequel ouvrir la carte. */
   focus?: string;
+  /** Course que la carte garde au centre. */
+  follow?: string;
   /** Adresse d'arrivée, à cadrer avec les tracés. */
   goal?: { name: string; lat: number; lon: number };
 };
@@ -33,17 +37,22 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 /** De loin, seuls les arrêts les mieux desservis restent, puis seulement les bus. */
 const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : Infinity);
 
-export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal }: MapProps) {
+export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal, follow }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
   const router = useRouter();
+  const go = useRef(router.push);
+  go.current = router.push;
   const paths = usePaths();
   const position = usePosition(true);
   /** Faux tant que la carte doit encore se centrer sur la position demandée. */
   const centred = useRef(true);
   const [selected, setSelected] = useState<string>();
   const framed = useRef(false);
+  /** Carte déplacée à la main : elle ne suit plus le bus. */
+  const [loose, setLoose] = useState(false);
+  const zoomed = useRef(false);
 
   useEffect(() => {
     const m = L.map(box.current!, { scrollWheelZoom: !lines }).setView([46.5802, 0.3404], 15);
@@ -67,7 +76,14 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     };
     m.on("zoomstart", still).on("zoomend", move);
     m.on("click", () => setSelected(undefined));
-    m.on("dragstart", () => { centred.current = true; });
+    m.on("dragstart", () => { centred.current = true; setLoose(true); });
+    // Leaflet arrête les clics faits dans une bulle : on les prend avant lui.
+    m.getContainer().addEventListener("click", (e) => {
+      const a = (e.target as Element).closest?.("a[data-app]");
+      if (!a || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      go.current(a.getAttribute("href")!);
+    }, true);
     const known = markers.current;
     return () => { m.remove(); known.clear(); map.current = null; framed.current = false; };
     // La carte n'est créée qu'une fois.
@@ -128,7 +144,8 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     if (goal) {
       L.circleMarker(at[0], { radius: 9, color: "#fff", weight: 3, fillColor: "#04262c", fillOpacity: 1 }).bindTooltip(escape(goal.name)).addTo(layer);
     }
-    if (drawn.length) {
+    // Déjà centrée sur le bus suivi : les tracés arrivés après ne la déplacent pas.
+    if (drawn.length && !zoomed.current) {
       m.fitBounds(L.latLngBounds([...drawn.flatMap((l) => l.points), ...at]), { paddingTopLeft: walks ? [56, 32] : [24, 32], paddingBottomRight: walks ? [72, 40] : [24, 32], animate: framed.current });
       framed.current = true;
     }
@@ -150,7 +167,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       for (const [id, marker] of known) if (!seen.has(id)) { marker.remove(); known.delete(id); }
       for (const b of list) {
         const l = network.lines[b.line];
-        const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}`;
+        const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}${b.trip && b.trip !== follow ? `<br><a data-app href="${escape(rideLink({ trip: b.trip, day: live.rt?.trips[b.trip]?.date ?? dayKey(now) }))}">Suivre ce bus</a>` : ""}`;
         const old = known.get(b.id);
         if (old) {
           if (!old.getLatLng().equals([b.lat, b.lon])) old.setLatLng([b.lat, b.lon]);
@@ -169,6 +186,15 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     m.on("moveend", place);
     return () => { m.off("moveend", place); };
   }, [all, network]);
+
+  const target = follow ? all.find((b) => b.trip === follow) : undefined;
+  useEffect(() => {
+    if (!target || loose) return;
+    const m = map.current!;
+    // Le zoom choisi ensuite par la personne est gardé.
+    m.setView([target.lat, target.lon], zoomed.current ? m.getZoom() : 15);
+    zoomed.current = true;
+  }, [target?.lat, target?.lon, loose]);
 
   // Trajet du bus touché
   const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
@@ -204,9 +230,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   return (
     <div className="map-box">
       <div className="map" ref={box} />
-      <button className="button locate" onClick={() => { centred.current = false; position.locate(); }} disabled={position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
+      <button className="button locate" onClick={() => { centred.current = false; setLoose(true); position.locate(); }} disabled={position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
       </button>
+      {target && loose && <button className="button recenter" onClick={() => setLoose(false)}>Revenir au bus</button>}
       {position.error && <p className="map-error" role="status">{position.error}</p>}
     </div>
   );

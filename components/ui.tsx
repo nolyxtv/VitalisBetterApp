@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Live } from "@/lib/hooks/live";
 import { lineLink, stopLink } from "@/lib/links";
+import { rideLink } from "@/lib/ride";
 import { buses } from "@/lib/positions";
 import { activeAlerts, clock, dayKey, frenchDate, type Departure, type Group } from "@/lib/schedule";
 import type { Alert, Line, Network, Stop } from "@/lib/types";
@@ -138,6 +139,7 @@ export function GroupCard({ group, network, now, sign }: { group: Group; network
               <li key={d.key} className={d.status !== "ok" ? "is-off" : undefined}>
                 <strong>{clock(d.status === "ok" ? d.expected : d.scheduled)}</strong>
                 <small>{isTomorrow(d.expected, now) && "Demain · "}{punctuality(d)}{d.onDemand && " · sur réservation"}</small>
+                {d.status === "ok" && <Link href={rideLink({ trip: d.trip, day: d.day, board: d.seq })}>Suivre<span className="sr"> le bus de {clock(d.expected)}</span></Link>}
               </li>
             ))}
           </ul>

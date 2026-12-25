@@ -25,6 +25,10 @@ export function dayStart(day: string) {
 
 export type Departure = {
   key: string;
+  /** Course, jour et numéro d'ordre de l'arrêt, pour suivre ce bus. */
+  trip: string;
+  day: string;
+  seq: number;
   line: number;
   headsign: string;
   scheduled: number;
@@ -79,6 +83,9 @@ export function departures(network: Network, stop: StopTimes, now: number, rt?: 
       if (live.expected < now - 30) continue;
       out.push({
         key: `${day}|${p[4]}|${p[6]}`,
+        trip: p[4],
+        day,
+        seq: p[6],
         line: p[0],
         headsign: stop.headsigns[p[1]],
         scheduled,

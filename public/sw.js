@@ -1,7 +1,7 @@
 // Interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 const SHELL = `shell-${new URL(location.href).searchParams.get("v")}`;
 const DATA = "data";
-const PAGES = ["/", "/arret", "/itineraire", "/lignes", "/ligne", "/carte", "/infos"];
+const PAGES = ["/", "/arret", "/itineraire", "/lignes", "/ligne", "/carte", "/infos", "/bus"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
