@@ -6,6 +6,7 @@ import { useFavorites, usePosition } from "@/lib/hooks/device";
 import { nameOf, placeOf, useJourneys } from "@/lib/hooks/journeys";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
+import { spots } from "@/lib/places";
 import { walkTime, type Place } from "@/lib/planner";
 import { clock, dayKey, dayStart, distance } from "@/lib/schedule";
 import { JourneyCard, minutes } from "./journey";
@@ -42,7 +43,7 @@ export function TripPage() {
   const feed = useRealtime(now, undefined, !!vers && useLiveData);
   const from = useMemo(() => network && placeOf(network, de, position.here), [network, de, position.here]);
   const to = useMemo(() => network && placeOf(network, vers, position.here), [network, vers, position.here]);
-  const same = de === vers;
+  const same = de === vers || (!!from && !!to && "stop" in from && "stop" in to && from.stop === to.stop);
   const { list, error, retry } = useJourneys(network, feed, time, same ? undefined : from, same ? undefined : to);
 
   const go = (next: Parameters<typeof tripLink>[0]) => router.replace(tripLink({ de, vers, quand, ...next }), { scroll: false });
@@ -80,10 +81,21 @@ export function TripPage() {
         </div>
       </Banner>
       <Expired network={network} now={time} />
+      {!vers && favorites.length > 0 && (
+        <section><h2>Aller à un favori</h2><div className="chips">{favorites.map((s) => <button className="button" key={s.slug} onClick={() => go({ vers: s.slug })}>{s.name}</button>)}</div></section>
+      )}
       {!vers && (
-        favorites.length
-          ? <section><h2>Aller à un favori</h2><div className="chips">{favorites.map((s) => <button className="button" key={s.slug} onClick={() => go({ vers: s.slug })}>{s.name}</button>)}</div></section>
-          : <p className="muted">Choisissez une arrivée. Vos arrêts favoris vous seront proposés ici.</p>
+        <section>
+          <h2>Lieux connus</h2>
+          <div className="list">
+            {spots(network).filter((p) => p.id !== de).map((p) => (
+              <button className="row spot" key={p.id} onClick={() => { go({ vers: p.id }); scrollTo(0, 0); }}>
+                <span className="name">{p.name}</span>
+                <small>Arrêt {p.stop.name}</small>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
       {vers && !target && <Notice>L'arrêt d'arrivée n'existe pas ou plus.</Notice>}
       {de !== HERE && !nameOf(network, de) && <Notice>L'arrêt de départ n'existe pas ou plus.</Notice>}
