@@ -63,7 +63,7 @@ export function InfosPage() {
           {" Adresses : "}<a href="https://adresse.data.gouv.fr/" target="_blank" rel="noreferrer">Base Adresse Nationale</a>.
           {network && ` Horaires valables du ${frenchDate(network.from)} au ${frenchDate(network.to)}.`}
         </p>
-        <p>Vos favoris, votre historique, Maison et Travail restent sur cet appareil. Votre position sert à trouver les arrêts proches. Pour un itinéraire, le texte tapé, le départ et l'arrivée (à une dizaine de mètres près, votre position comprise) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.</p>
+        <p>Vos favoris, votre historique, Maison et Travail restent sur cet appareil. Votre position sert à trouver les arrêts proches ; la dernière y est aussi gardée, à une dizaine de mètres près. Pour un itinéraire, le texte tapé, le départ et l'arrivée (à une dizaine de mètres près, votre position comprise) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.</p>
       </section>
     </>
   );

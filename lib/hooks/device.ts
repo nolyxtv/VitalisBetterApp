@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { moved } from "../nearby";
 import { remember } from "../recents";
 
 const listeners = new Set<() => void>();
@@ -174,4 +175,41 @@ export function usePosition(follow = false) {
     cancel.current = stop;
   }, [follow]);
   return { ...state, locate };
+}
+
+const readSpot = (): Position | undefined => {
+  try {
+    const v = JSON.parse(readRaw("autour"));
+    return Number.isFinite(v?.lat) && Number.isFinite(v?.lon) ? { lat: v.lat, lon: v.lon } : undefined;
+  } catch { return undefined; }
+};
+
+/**
+ * Position de référence pour les arrêts proches : celle de la dernière fois, gardée sur l'appareil,
+ * jusqu'à un vrai déplacement. `sure` : la position du moment l'a confirmée. À n'afficher que côté navigateur.
+ */
+export function useNearSpot() {
+  const [spot, setSpot] = useState(readSpot);
+  const { here, busy, error, locate } = usePosition(true);
+  // Position déjà autorisée : inutile de demander un geste de plus. Refusée : on ne garde rien.
+  useEffect(() => {
+    let alive = true;
+    navigator.permissions?.query({ name: "geolocation" }).then((p) => {
+      if (!alive) return;
+      if (p.state === "granted") locate();
+      if (p.state === "denied") {
+        try { localStorage.removeItem("autour"); } catch { /* stockage refusé par le navigateur */ }
+        setSpot(undefined);
+      }
+    }, () => {});
+    return () => { alive = false; };
+  }, [locate]);
+  useEffect(() => {
+    if (!here || (spot && !moved(spot, here))) return;
+    // Une dizaine de mètres suffit pour des arrêts.
+    const next = { lat: +here.lat.toFixed(4), lon: +here.lon.toFixed(4) };
+    try { localStorage.setItem("autour", JSON.stringify(next)); } catch { /* stockage refusé par le navigateur */ }
+    setSpot(next);
+  }, [here, spot]);
+  return { spot, sure: !!here, busy, error, locate };
 }

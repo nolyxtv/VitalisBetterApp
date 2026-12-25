@@ -61,7 +61,7 @@ Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applicatio
 ## Sécurité des données
 
 - **Aucun compte, aucune publicité, aucun traceur.**
-- Vos favoris, votre historique, Maison et Travail restent sur votre appareil. L'historique garde les quatre dernières consultations et s'efface d'un toucher.
+- Vos favoris, votre historique, Maison et Travail restent sur votre appareil. L'historique garde les quatre dernières consultations et s'efface d'un toucher. Votre dernière position y est aussi gardée, à une dizaine de mètres près, pour retrouver tout de suite les arrêts proches.
 - Pour un itinéraire, le texte tapé, le départ et l'arrivée (votre position comprise, à une dizaine de mètres près) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.
 - Le fond de carte vient d'OpenStreetMap, qui reçoit la zone affichée.
 

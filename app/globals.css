@@ -74,6 +74,7 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .banner > .banner-in > :is(.title, .actions) :is(.button, .star):hover { background: color-mix(in srgb, currentColor 26%, transparent); }
 
 .heading, .title { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.heading { min-height: 2.75rem; }
 .title { flex-wrap: nowrap; }
 .line-title { display: flex; align-items: center; gap: 1rem; }
 .line-title h1 { font-size: 1.5rem; }

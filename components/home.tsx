@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNetwork } from "@/lib/hooks/data";
-import { useAnchors, useFavorites, usePosition } from "@/lib/hooks/device";
+import { useAnchors, useFavorites, useNearSpot } from "@/lib/hooks/device";
 import { useNow } from "@/lib/hooks/live";
 import { searchLines } from "@/lib/lines";
 import { HERE, lineLink, stopLink, tripLink } from "@/lib/links";
+import { nearest } from "@/lib/nearby";
 import { searchSpots, spots } from "@/lib/places";
 import { walkTime } from "@/lib/planner";
-import { distance, normalize } from "@/lib/schedule";
+import { normalize } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network } from "@/lib/types";
 import { Anchors } from "./anchors";
@@ -23,29 +24,22 @@ const away = (meters: number) => {
 };
 
 function Nearby({ network }: { network: Network }) {
-  const state = usePosition();
-  const { locate } = state;
-  // Position déjà autorisée : inutile de demander un geste de plus.
-  useEffect(() => {
-    let alive = true;
-    navigator.permissions?.query({ name: "geolocation" }).then((p) => { if (alive && p.state === "granted") locate(); }, () => {});
-    return () => { alive = false; };
-  }, [locate]);
-  const near = useMemo(
-    () => state.here && network.stops.map((s) => ({ s, m: distance(state.here!, s) })).sort((a, b) => a.m - b.m).slice(0, 4),
-    [network, state.here],
-  );
+  const { spot, sure, busy, error, locate } = useNearSpot();
+  const near = useMemo(() => spot && nearest(network, spot), [network, spot]);
   return (
     <section>
       <div className="heading">
         <h2>Autour de moi</h2>
-        <button className="button" onClick={locate} disabled={state.busy}>
-          {state.busy ? "Recherche…" : near ? "Actualiser" : "Me localiser"}
-        </button>
+        {/* Une fois localisé, la liste suit l'appareil toute seule. */}
+        {near && busy && !sure && <small>Dernière position connue</small>}
+        {!sure && !(near && busy) && (
+          <button className="button" onClick={locate} disabled={busy}>{busy ? "Recherche…" : near ? "Actualiser" : "Me localiser"}</button>
+        )}
       </div>
-      {state.error && <Notice>{state.error}</Notice>}
-      {near && near[0].m > 30_000 && <Notice>Vous êtes loin de Grand Poitiers.</Notice>}
-      {near && <div className="list">{near.map(({ s, m }) => <StopLink key={s.slug} stop={s} note={away(m)} />)}</div>}
+      {error && <Notice>{error}</Notice>}
+      {near && near[0].meters > 30_000 && <Notice>Vous êtes loin de Grand Poitiers.</Notice>}
+      {near && <div className="list">{near.map(({ stop, meters }) => <StopLink key={stop.slug} stop={stop} note={away(meters)} />)}</div>}
+      {near && !sure && !busy && <p className="muted">D'après votre dernière position connue.</p>}
     </section>
   );
 }
