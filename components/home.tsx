@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useNetwork, useStopTimes } from "@/lib/hooks/data";
-import { useFavorites, usePosition } from "@/lib/hooks/device";
+import { useAnchors, useFavorites, usePosition } from "@/lib/hooks/device";
 import { useNow, useRealtime, type Live } from "@/lib/hooks/live";
 import { searchLines } from "@/lib/lines";
-import { lineLink, stopLink } from "@/lib/links";
+import { HERE, lineLink, stopLink, tripLink } from "@/lib/links";
+import { searchSpots, spots } from "@/lib/places";
 import { walkTime } from "@/lib/planner";
-import { departures, distance, groupDepartures } from "@/lib/schedule";
+import { departures, distance, groupDepartures, normalize } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
 import { Anchors } from "./anchors";
@@ -74,14 +75,33 @@ export function Home() {
   const router = useRouter();
   const stops = useMemo(() => (network ? searchStops(network.stops, query) : []), [network, query]);
   const lines = useMemo(() => (network ? searchLines(network.lines, query).slice(0, 4) : []), [network, query]);
+  const places = useMemo(() => (network ? searchSpots(spots(network), query).slice(0, 3) : []), [network, query]);
+  // Maison et Travail en tête s'ils servent déjà, sinon plus bas. Décidé à l'ouverture : rien ne bouge pendant la saisie.
+  const { anchors } = useAnchors();
+  const anchored = useMemo(() => Object.values(anchors).some(Boolean), [!network]); // eslint-disable-line react-hooks/exhaustive-deps
   // Un numéro désigne d'abord une ligne, un mot d'abord un arrêt.
   const linesFirst = lines.length > 0 && (/^\s*\w?\d/.test(query) || !stops.length);
-  const first = linesFirst ? lineLink(lines[0].slug) : stops.length ? stopLink(stops[0].slug) : undefined;
+  // Un lieu connu passe devant (« hôpital » vise le CHU), sauf si c'est le nom exact d'un arrêt.
+  const placesFirst = places.length > 0 && !linesFirst && normalize(stops[0]?.name ?? "") !== normalize(query);
+  const first = placesFirst ? tripLink({ de: HERE, vers: places[0].id }) : linesFirst ? lineLink(lines[0].slug) : stops.length ? stopLink(stops[0].slug) : undefined;
 
   const foundLines = lines.length > 0 && (
     <section>
       <h2>Lignes</h2>
       <div className="list">{lines.map((l) => <LineRow key={l.id} line={l} />)}</div>
+    </section>
+  );
+
+  const foundPlaces = places.length > 0 && (
+    <section>
+      <h2>Y aller</h2>
+      <div className="list">
+        {places.map((p) => (
+          <Link className="row more" key={p.id} href={tripLink({ de: HERE, vers: p.id })}>
+            <span className="name">{p.name}<small className="under">Itinéraire jusqu'à l'arrêt {p.stop.name}</small></span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 
@@ -92,7 +112,7 @@ export function Home() {
         <form role="search" onSubmit={(e) => { e.preventDefault(); if (first) router.push(first); }}>
           <input
             type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Un arrêt ou une ligne" aria-label="Chercher un arrêt ou une ligne" autoComplete="off" enterKeyHint="search"
+            placeholder="Un arrêt, une ligne, un lieu" aria-label="Chercher un arrêt, une ligne ou un lieu" autoComplete="off" enterKeyHint="search"
           />
         </form>
       </Banner>
@@ -101,21 +121,23 @@ export function Home() {
       {network && <Expired network={network} now={now} />}
       {network && query.trim() && (
         <div className="results" aria-live="polite">
+          {placesFirst && foundPlaces}
           {linesFirst && foundLines}
           {stops.length > 0 && (
             <section>
               <h2>Arrêts</h2>
-              <div className="list">{stops.map((s) => <StopLink key={s.slug} stop={s} />)}</div>
+              <div className="list">{stops.slice(0, places.length ? 4 : undefined).map((s) => <StopLink key={s.slug} stop={s} />)}</div>
             </section>
           )}
+          {!placesFirst && foundPlaces}
           {!linesFirst && foundLines}
-          {!first && <p className="muted">Aucun arrêt ni ligne ne correspond à « {query.trim()} ».</p>}
+          {!first && <p className="muted">Aucun arrêt, ligne ou lieu ne correspond à « {query.trim()} ».</p>}
         </div>
       )}
       {network && !query.trim() && (
         <>
           <FollowedRide network={network} now={now} />
-          <Anchors network={network} favorites={favorites} />
+          {anchored && <Anchors network={network} favorites={favorites} />}
           {favorites.length > 0 && (
             <section>
               <h2>Mes arrêts</h2>
@@ -126,6 +148,7 @@ export function Home() {
           <SavedTrips network={network} now={now} />
           <Nearby network={network} />
           {!favorites.length && <p className="muted">Sur la page d'un arrêt, touchez l'étoile : ses prochains bus s'afficheront ici.</p>}
+          {!anchored && <Anchors network={network} favorites={favorites} />}
           <div className="list"><Link className="row more" href="/lignes"><span className="name">Toutes les lignes</span></Link></div>
         </>
       )}

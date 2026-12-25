@@ -14,7 +14,7 @@ import { route } from "@/lib/positions";
 import { clock, dayKey, frenchDate } from "@/lib/schedule";
 import type { Network } from "@/lib/types";
 import { MapView } from "./map-view";
-import { Badge, LiveIcon, Phone, Walk } from "./ui";
+import { Badge, Follow, LiveIcon, Phone, Walk } from "./ui";
 
 export const minutes = (s: number) => Math.max(1, Math.round(s / 60));
 const lasting = (s: number) => (minutes(s) < 60 ? `${minutes(s)} min` : `${Math.floor(minutes(s) / 60)} h ${String(minutes(s) % 60).padStart(2, "0")}`);
@@ -64,6 +64,7 @@ function Details({ j, network, live, now, target, goal, ends }: { j: Journey; ne
   );
   return (
     <div className="trip-details">
+      {rides.length > 0 && <Follow label="Suivre ce trajet" href={rideLink(...rides.map((r) => ({ trip: r.trip, day: r.day, board: r.board, alight: r.alight })))} />}
       <ol className="legs">
         {j.legs.map((l, i) =>
           l.kind === "walk" ? (
@@ -83,7 +84,6 @@ function Details({ j, network, live, now, target, goal, ends }: { j: Journey; ne
                   {l.onDemand && " · sur réservation"}
                   {l.onDemand && network.lines[l.line].phone && <> au <Phone number={network.lines[l.line].phone!} /></>}
                 </small>
-                <Link className="button follow" href={rideLink(...rides.slice(rides.indexOf(l)).map((r) => ({ trip: r.trip, day: r.day, board: r.board, alight: r.alight })))}>Suivre ce bus</Link>
               </div>
             </li>
           ),

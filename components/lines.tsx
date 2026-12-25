@@ -29,7 +29,7 @@ export function LinesPage() {
         ? <div className="list">{found.map((l) => <LineRow key={l.id} line={l} />)}</div>
         : <p className="muted">Aucune ligne ne correspond à « {query.trim()} ».</p>)}
       {!query.trim() && categories.map((c, i) => (
-        <details key={c} className="group" open={i === 0}>
+        <details key={c} className="group fold" open={i === 0}>
           <summary><h2>{c}</h2></summary>
           <div className="list">
             {lines.filter((l) => category(l) === c).map((l) => <LineRow key={l.id} line={l} />)}

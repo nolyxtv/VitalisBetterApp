@@ -167,7 +167,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       for (const [id, marker] of known) if (!seen.has(id)) { marker.remove(); known.delete(id); }
       for (const b of list) {
         const l = network.lines[b.line];
-        const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}${b.trip && b.trip !== follow ? `<br><a data-app href="${escape(rideLink({ trip: b.trip, day: live.rt?.trips[b.trip]?.date ?? dayKey(now) }))}">Suivre ce bus</a>` : ""}`;
+        const text = `<strong>Ligne ${escape(l.short)}</strong>${b.next ? `<br>Prochain arrêt : ${escape(b.next)}` : ""}${b.estimated ? "<br>Position estimée" : ""}${b.trip && b.trip !== follow ? `<br><a data-app class="button primary" href="${escape(rideLink({ trip: b.trip, day: live.rt?.trips[b.trip]?.date ?? dayKey(now) }))}">Suivre ce bus</a>` : ""}`;
         const old = known.get(b.id);
         if (old) {
           if (!old.getLatLng().equals([b.lat, b.lon])) old.setLatLng([b.lat, b.lon]);

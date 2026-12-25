@@ -101,11 +101,17 @@ function RideView({ rides }: { rides: RideRef[] }) {
     if (chosen) scrollTo(0, 0);
   };
 
+  const map = active && <MapView network={network} live={live} now={now} lines={lines} stops={places} show={(b) => b.trip === ref.trip} follow={ref.trip} />;
+  const quit = () => { stop(); router.push("/"); };
+
   return (
     <>
       <title>Mon bus · Vitaapp</title>
       <Banner>
-        <h1 className="ride-title"><Badge line={network.lines[ride.line]} /> {ride.headsign}</h1>
+        <div className="title">
+          <h1 className="ride-title"><Badge line={network.lines[ride.line]} /> {ride.headsign}</h1>
+          {active && <button className="button" onClick={quit}>Arrêter<span className="sr"> le suivi</span></button>}
+        </div>
         <div className={`order ${urgent ? "urgent" : ""}`}>
           <p>{go.lead}</p>
           <strong>{go.main}{ride.live && active && <LiveIcon />}</strong>
@@ -122,10 +128,11 @@ function RideView({ rides }: { rides: RideRef[] }) {
         </Link>
       )}
       {p.alight?.skipped && active && <Notice>Votre arrêt n'est pas desservi par ce bus. Choisissez-en un autre ci-dessous.</Notice>}
-      {active && <MapView network={network} live={live} now={now} lines={lines} stops={places} show={(b) => b.trip === ref.trip} follow={ref.trip} />}
+      {p.alight && map}
       {active && shown.length > 0 && (
         <section>
           <h2>{p.alight ? "Prochains arrêts" : "Où descendez-vous ?"}</h2>
+          {!p.alight && <p className="muted">Touchez votre arrêt : l'app vous dira quand descendre.</p>}
           <ol className="stops ride-stops" style={{ "--line": network.lines[ride.line].color } as CSSProperties}>
             {shown.map((c) => {
               const mine = c.seq === p.alight?.seq;
@@ -140,11 +147,12 @@ function RideView({ rides }: { rides: RideRef[] }) {
               );
             })}
           </ol>
-          <p className="muted">Touchez un arrêt pour {p.alight ? "changer de descente" : "savoir quand descendre"}. Gardez l'app ouverte : l'écran reste allumé. Position estimée d'après les horaires{ride.live ? " en direct" : ""}, regardez aussi dehors.</p>
+          <p className="muted">{p.alight && "Touchez un arrêt pour changer de descente. "}Gardez l'app ouverte : l'écran reste allumé. Position estimée d'après les horaires{ride.live ? " en direct" : ""}, regardez aussi dehors.</p>
         </section>
       )}
       {p.phase === "canceled" && p.board && <Link className="button more" href={stopLink(network.stops[p.board.stop].slug)}>Autres bus à {network.stops[p.board.stop].name}</Link>}
-      <button className="button more" onClick={() => { stop(); router.push("/"); }}>{active ? "Arrêter le suivi" : "Fermer"}</button>
+      {!p.alight && map}
+      {!active && <button className="button more" onClick={quit}>Fermer</button>}
     </>
   );
 }

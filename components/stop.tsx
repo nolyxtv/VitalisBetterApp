@@ -49,12 +49,12 @@ function StopView({ slug }: { slug: string }) {
           <h1>{stop.name}</h1>
           <Star on={favorite} label="Arrêt favori" toggle={() => toggle(slug)} />
         </div>
+        <LiveDown live={live} />
+        {first ? <GroupCard key={first.key} group={first} network={network} now={now} sign /> : !groups && !times.error && <div className="sign" />}
         <div className="actions">
           <Link className="button" href={tripLink({ de: HERE, vers: slug })}>Y aller</Link>
           <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
         </div>
-        <LiveDown live={live} />
-        {first ? <GroupCard key={first.key} group={first} network={network} now={now} sign /> : !groups && !times.error && <div className="sign" />}
       </Banner>
       <Expired network={network} now={now} />
       <Alerts alerts={alerts} now={now} />
@@ -63,7 +63,7 @@ function StopView({ slug }: { slug: string }) {
         : !first && <Notice>Aucun passage dans les 24 prochaines heures. Certains arrêts ne sont desservis qu'en période scolaire.</Notice>}
       {soon.length > 0 && <div className="departures">{soon.map((g) => <GroupCard key={g.key} group={g} network={network} now={now} />)}</div>}
       {later.length > 0 && (
-        <details className="group">
+        <details className="group fold">
           <summary><h2>Autres lignes à cet arrêt</h2></summary>
           <div className="departures">{later.map((g) => <GroupCard key={g.key} group={g} network={network} now={now} />)}</div>
         </details>

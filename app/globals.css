@@ -35,7 +35,8 @@ a, button, summary { -webkit-tap-highlight-color: transparent; touch-action: man
 /* ---- Structure ---- */
 .top { background: var(--brand); color: #fff; display: flex; align-items: center; gap: 1.5rem; padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem; }
 .brand { display: flex; align-items: center; gap: .6rem; color: inherit; text-decoration: none; font-weight: 800; font-size: 1.1875rem; letter-spacing: -.01em; }
-button.brand { border: 0; background: none; padding: 0; min-height: 36px; }
+.brand { min-height: 2.75rem; margin-block: -.25rem; }
+button.brand { border: 0; background: none; padding: 0 .75rem 0 0; }
 .about { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: -.25rem -.5rem -.25rem auto; border-radius: 50%; color: inherit; }
 .about[aria-current] { background: #ffffff2b; }
 .top nav a { display: flex; align-items: center; gap: .4rem; text-decoration: none; }
@@ -82,7 +83,7 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .departures { overflow: hidden; }
 .departure summary, .departure-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: .8rem; align-items: center; }
 .departure summary { min-height: 4.25rem; padding: .75rem 2.5rem .75rem 1rem; }
-.departure:not(.sign) summary:hover { background: var(--soft); }
+.departures .departure summary:hover { background: var(--soft); }
 .departure + .departure { border-top: 1px solid var(--rule); }
 .departure .badge, .departure-row .badge { font-size: 1.125rem; padding-block: .25rem; }
 .to { display: grid; line-height: 1.35; overflow-wrap: anywhere; }
@@ -94,9 +95,11 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .legend .live { margin: 0; vertical-align: 0; }
 .times { display: grid; gap: .9rem; padding: 0 1rem 1rem; }
 .times ul { list-style: none; margin: 0; padding: 0; }
-.times li a { font-weight: 700; padding: .3rem 0 .3rem .5rem; }
-.sign .times a:not(.button) { color: #fff; }
-.times li { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: .8rem; align-items: baseline; padding: .3rem 0; font-variant-numeric: tabular-nums; }
+.time { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: .8rem; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+.times li + li { border-top: 1px solid var(--rule); }
+.sign .times li + li { border-color: #ffffff24; }
+.go { font-weight: 700; color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.sign .go { color: #fff; }
 
 /* Le premier bus, présenté comme la girouette d'un bus. */
 .sign { min-height: 5.75rem; border-radius: var(--radius); background: var(--sign); color: #fff; }
@@ -107,12 +110,14 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .sign :is(.trouble, .wait, .live), .sign .is-off small { color: var(--amber); }
 .sign .wait b { font-size: 2.75rem; }
 .sign .button { background: #ffffff1f; border-color: transparent; }
+.sign > .button.follow { display: flex; margin: 0 1rem 1rem; }
+.sign .button.follow, .sign .button.follow:hover { background: #fff; border-color: #fff; color: #04262c; }
 .state { font-weight: 700; }
 
 /* Très petits écrans : la destination garde la place. */
 @media (max-width: 22.5rem) {
   .departure summary, .departure-row { grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: .5rem; }
-  .departure summary { padding: .75rem 1.9rem .75rem .75rem; }
+  .departure summary { padding: .75rem 2.1rem .75rem .75rem; }
   .departure .badge, .departure-row .badge { font-size: 1rem; min-width: 0; padding-inline: .2rem; }
   .wait b, .sign .wait b { font-size: 1.5rem; }
   .wait { font-size: .9375rem; }
@@ -158,7 +163,7 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .results { display: grid; gap: 1.5rem; }
 .results section { display: grid; gap: .75rem; }
 .group { display: grid; }
-.group > summary { padding: .6rem 0; cursor: pointer; }
+.group > summary { padding: .6rem 2.5rem .6rem 0; }
 .group > summary h2 { display: inline; }
 
 /* ---- Boutons et champs ---- */
@@ -167,6 +172,7 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .button:disabled { opacity: .6; cursor: default; }
 .button.primary { background: #00525e; color: #fff; border-color: #00525e; justify-self: start; }
 .button.more { justify-self: center; }
+a.button.follow { display: flex; justify-content: center; gap: .6rem; min-height: 3.25rem; justify-self: stretch; font-size: 1.125rem; }
 a.button { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .star { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border: 0; border-radius: 50%; }
 .actions, .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -191,7 +197,7 @@ input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .when { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .when input { flex: 1 1 100%; min-width: 0; }
 .switch { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, auto); padding: .25rem; gap: .2rem; border-radius: 2rem; background: var(--bg); }
-.switch button { border: 0; border-radius: 2rem; background: none; min-height: 2.5rem; padding: 0 .5rem; font-weight: 700; color: var(--muted); }
+.switch button { border: 0; border-radius: 2rem; background: none; min-height: 2.75rem; padding: 0 .5rem; font-weight: 700; color: var(--muted); }
 .switch button[aria-pressed="true"] { background: #00525e; color: #fff; }
 
 /* ---- Maison et Travail ---- */
@@ -224,7 +230,6 @@ input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .ride-stops .mine :is(strong, small) { font-weight: 800; color: var(--link); }
 .ride-stops .mine::after { background: var(--ink); }
 .recenter { position: absolute; left: .75rem; bottom: 2rem; z-index: 1000; }
-.legs .follow { display: inline-flex; margin-top: .6rem; }
 
 /* ---- Trajets ---- */
 .trip summary, .trip-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem .75rem; }
@@ -281,6 +286,8 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 /* Couche à part : le zoom la redimensionne sans la redessiner. */
 .leaflet-arrets-pane canvas { will-change: transform; }
 .leaflet-container { font: inherit; }
+.leaflet-popup-content .button { margin-top: .5rem; }
+.under { display: block; font-weight: 400; }
 .leaflet-popup-content { font-size: 1rem; line-height: 1.4; }
 .stop-popup { display: grid; gap: .4rem; }
 .leaflet-container .stop-popup p { margin: 0; display: flex; gap: 1rem; }

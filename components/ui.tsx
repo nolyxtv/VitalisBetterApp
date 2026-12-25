@@ -125,23 +125,44 @@ function punctuality(d: Departure) {
   return late >= 1 ? `Retard de ${late} min` : late <= -1 ? `Avance de ${-late} min` : "À l'heure";
 }
 
-/** Un bus qu'on touche pour voir toutes ses heures. */
+/** Le geste principal une fois son bus trouvé : même bouton partout. */
+export const Follow = ({ href, label = "Suivre ce bus" }: { href: string; label?: string }) => (
+  <Link className="button primary follow" href={href}>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 17v3M17 17v3M8 14.500v.01M16 14.500v.01" />
+    </svg>
+    {label}
+  </Link>
+);
+
+const followLink = (d: Departure) => rideLink({ trip: d.trip, day: d.day, board: d.seq });
+
+/** Un bus qu'on touche pour le suivre ou voir ses autres heures. `sign` : le premier, dont le bouton est toujours visible. */
 export function GroupCard({ group, network, now, sign }: { group: Group; network: Network; now: number; sign?: boolean }) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(5);
-  return (
-    <details className={`fold departure ${sign ? "sign" : ""}`} onToggle={(e) => setOpen(e.currentTarget.open)}>
+  const { next } = group;
+  const follow = next.status === "ok" && <Follow href={followLink(next)} />;
+  const card = (
+    <details className="fold departure" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary><GroupRow group={group} network={network} now={now} /></summary>
       {open && (
         <div className="times">
-          <ul>
-            {group.list.slice(0, count).map((d) => (
-              <li key={d.key} className={d.status !== "ok" ? "is-off" : undefined}>
-                <strong>{clock(d.status === "ok" ? d.expected : d.scheduled)}</strong>
-                <small>{isTomorrow(d.expected, now) && "Demain · "}{punctuality(d)}{d.onDemand && " · sur réservation"}</small>
-                {d.status === "ok" && <Link href={rideLink({ trip: d.trip, day: d.day, board: d.seq })}>Suivre<span className="sr"> le bus de {clock(d.expected)}</span></Link>}
-              </li>
-            ))}
+          {follow}
+          <ul aria-label="Heures de passage">
+            {group.list.slice(0, count).map((d) => {
+              const row = (
+                <>
+                  <strong>{clock(d.status === "ok" ? d.expected : d.scheduled)}</strong>
+                  <small>{isTomorrow(d.expected, now) && "Demain · "}{punctuality(d)}{d.onDemand && " · sur réservation"}</small>
+                </>
+              );
+              return (
+                <li key={d.key} className={d.status !== "ok" ? "is-off" : undefined}>
+                  {d.status === "ok" ? <Link className="time" href={followLink(d)}>{row}<span className="go">Suivre</span></Link> : <div className="time">{row}</div>}
+                </li>
+              );
+            })}
           </ul>
           <div className="actions">
             {group.list.length > count && <button className="button" onClick={() => setCount(count + 10)}>Plus d'horaires</button>}
@@ -151,6 +172,7 @@ export function GroupCard({ group, network, now, sign }: { group: Group; network
       )}
     </details>
   );
+  return sign ? <div className="sign">{card}{!open && follow}</div> : card;
 }
 
 export const StopLink = ({ stop, note }: { stop: Stop; note?: string }) => (
