@@ -1,24 +1,23 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { anchorNames, useAnchors, type AnchorKey } from "@/lib/hooks/device";
+import { anchorNames, setAnchor, useAnchors, type AnchorKey } from "@/lib/hooks/device";
 import { nameOf } from "@/lib/hooks/journeys";
 import { HERE, tripLink } from "@/lib/links";
 import type { Network, Stop } from "@/lib/types";
-import { Tile, type IconName } from "./icons";
+import { anchorIcons, Tile } from "./icons";
 import { StopPicker } from "./stop-picker";
 
-const icons: Record<AnchorKey, IconName> = { maison: "home", travail: "work" };
 const keys = Object.keys(anchorNames) as AnchorKey[];
 
 /** Maison et Travail : un toucher donne le trajet depuis la position. */
 export function Anchors({ network, favorites }: { network: Network; favorites: Stop[] }) {
-  const { anchors, set } = useAnchors();
+  const { anchors } = useAnchors();
   const [editing, setEditing] = useState(false);
   const places = keys.map((key) => ({ key, slug: anchors[key] ?? "", name: nameOf(network, anchors[key] ?? "") }));
   const face = (key: AnchorKey, note: string) => (
     <>
-      <Tile name={icons[key]} />
+      <Tile name={anchorIcons[key]} />
       <span><strong>{anchorNames[key]}</strong><small>{note}</small></span>
     </>
   );
@@ -32,8 +31,8 @@ export function Anchors({ network, favorites }: { network: Network; favorites: S
         <div className="form">
           {places.map(({ key, slug, name }) => (
             <div className="anchor-edit" key={key}>
-              <StopPicker label={anchorNames[key]} value={slug} network={network} favorites={favorites} own={false} onPick={(s) => set(key, s)} />
-              {name && <button className="button" onClick={() => set(key)}>Retirer<span className="sr"> {anchorNames[key]}</span></button>}
+              <StopPicker label={anchorNames[key]} value={slug} network={network} favorites={favorites} own={false} onPick={(s) => setAnchor(key, s)} />
+              {name && <button className="button" onClick={() => setAnchor(key)}>Retirer<span className="sr"> {anchorNames[key]}</span></button>}
             </div>
           ))}
         </div>

@@ -1,3 +1,5 @@
+import type { AnchorKey } from "@/lib/hooks/device";
+
 /*
  * Dessins de Phosphor Icons 2.1.1 (https://phosphoricons.com), © 2023 Phosphor Icons, licence MIT : voir icons.LICENSE.
  * Seuls ceux qui servent sont copiés. Suffixe « On » : version pleine, pour ce qui est actif.
@@ -29,6 +31,8 @@ export const drawings = {
 } satisfies Record<string, [solid: string, faint?: string]>;
 
 export type IconName = keyof typeof drawings;
+
+export const anchorIcons = { maison: "home", travail: "work" } satisfies Record<AnchorKey, IconName>;
 
 export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {
   const [solid, faint]: [string, string?] = drawings[name];

@@ -58,19 +58,24 @@ export function useRemember(key?: string) {
 export const anchorNames = { maison: "Maison", travail: "Travail" };
 export type AnchorKey = keyof typeof anchorNames;
 
+type Anchors = Partial<Record<AnchorKey, string>>;
+const parseAnchors = (raw: string): Anchors => {
+  try {
+    const v = JSON.parse(raw) ?? {};
+    return Object.fromEntries(Object.keys(anchorNames).filter((k) => typeof v[k] === "string").map((k) => [k, v[k]]));
+  } catch { return {}; }
+};
+export const readAnchors = () => parseAnchors(readRaw("reperes"));
+
+/** Sans `slug`, le lieu est retiré. */
+export function setAnchor(key: AnchorKey, slug?: string) {
+  try { localStorage.setItem("reperes", JSON.stringify({ ...readAnchors(), [key]: slug })); } catch { /* stockage refusé par le navigateur */ }
+  listeners.forEach((f) => f());
+}
+
 export function useAnchors() {
   const raw = useSyncExternalStore(subscribe, () => readRaw("reperes"), () => "[]");
-  const anchors = useMemo<Partial<Record<AnchorKey, string>>>(() => {
-    try {
-      const v = JSON.parse(raw) ?? {};
-      return Object.fromEntries(Object.keys(anchorNames).filter((k) => typeof v[k] === "string").map((k) => [k, v[k]]));
-    } catch { return {}; }
-  }, [raw]);
-  const set = (key: AnchorKey, slug?: string) => {
-    try { localStorage.setItem("reperes", JSON.stringify({ ...anchors, [key]: slug })); } catch { /* stockage refusé par le navigateur */ }
-    listeners.forEach((f) => f());
-  };
-  return { anchors, set };
+  return { anchors: useMemo(() => parseAnchors(raw), [raw]) };
 }
 
 /** Bus suivi, pour le retrouver depuis l'accueil. */
@@ -114,6 +119,24 @@ export type Position = { lat: number; lon: number };
 /** Position avec sa marge d'erreur en mètres. */
 export type Fix = Position & { accuracy: number };
 
+/** « autour » : référence des arrêts proches. « position » : dernier point connu, pour la carte. */
+type SpotKey = "autour" | "position";
+const readSpot = (key: SpotKey): Position | undefined => {
+  try {
+    const v = JSON.parse(readRaw(key));
+    return Number.isFinite(v?.lat) && Number.isFinite(v?.lon) ? { lat: v.lat, lon: v.lon } : undefined;
+  } catch { return undefined; }
+};
+/** Gardée à une dizaine de mètres près. */
+const keepSpot = (key: SpotKey, at: Position): Position => {
+  const spot = { lat: +at.lat.toFixed(4), lon: +at.lon.toFixed(4) };
+  try { localStorage.setItem(key, JSON.stringify(spot)); } catch { /* stockage refusé par le navigateur */ }
+  return spot;
+};
+const forgetSpots = () => {
+  try { localStorage.removeItem("autour"); localStorage.removeItem("position"); } catch { /* stockage refusé par le navigateur */ }
+};
+
 /** Au-delà, la position désignerait de mauvais arrêts. */
 const USABLE = 500;
 /** En dessous, inutile de chercher mieux. */
@@ -133,6 +156,8 @@ export function usePosition(follow = false) {
   const [state, setState] = useState<{ here?: Fix; rough?: Fix; busy?: boolean; error?: string }>({});
   const cancel = useRef(() => {});
   useEffect(() => () => cancel.current(), []);
+  const { here } = state;
+  useEffect(() => { if (here) keepSpot("position", here); }, [here]);
   const locate = useCallback(() => {
     if (!navigator.geolocation) return setState({ error: "Votre navigateur ne donne pas accès à la position." });
     cancel.current();
@@ -177,39 +202,44 @@ export function usePosition(follow = false) {
   return { ...state, locate };
 }
 
-const readSpot = (): Position | undefined => {
-  try {
-    const v = JSON.parse(readRaw("autour"));
-    return Number.isFinite(v?.lat) && Number.isFinite(v?.lon) ? { lat: v.lat, lon: v.lon } : undefined;
-  } catch { return undefined; }
-};
+/** Position déjà autorisée : inutile de demander un geste de plus. Refusée : on ne garde rien. */
+function useGranted(locate: () => void, denied: () => void) {
+  const refuse = useRef(denied);
+  refuse.current = denied;
+  useEffect(() => {
+    let alive = true;
+    navigator.permissions?.query({ name: "geolocation" }).then((p) => {
+      if (!alive) return;
+      if (p.state === "granted") locate();
+      if (p.state === "denied") { forgetSpots(); refuse.current(); }
+    }, () => {});
+    return () => { alive = false; };
+  }, [locate]);
+}
+
+/**
+ * Position pour une carte. `last` : dernier point connu, gardé sur l'appareil, à montrer en attendant `here`.
+ * À n'utiliser que côté navigateur.
+ */
+export function useMapPosition() {
+  const position = usePosition(true);
+  const { here, locate } = position;
+  const [last, setLast] = useState(() => readSpot("position"));
+  useEffect(() => { if (here) setLast(here); }, [here]);
+  useGranted(locate, () => setLast(undefined));
+  return { ...position, last };
+}
 
 /**
  * Position de référence pour les arrêts proches : celle de la dernière fois, gardée sur l'appareil,
  * jusqu'à un vrai déplacement. `sure` : la position du moment l'a confirmée. À n'afficher que côté navigateur.
  */
 export function useNearSpot() {
-  const [spot, setSpot] = useState(readSpot);
+  const [spot, setSpot] = useState(() => readSpot("autour"));
   const { here, busy, error, locate } = usePosition(true);
-  // Position déjà autorisée : inutile de demander un geste de plus. Refusée : on ne garde rien.
+  useGranted(locate, () => setSpot(undefined));
   useEffect(() => {
-    let alive = true;
-    navigator.permissions?.query({ name: "geolocation" }).then((p) => {
-      if (!alive) return;
-      if (p.state === "granted") locate();
-      if (p.state === "denied") {
-        try { localStorage.removeItem("autour"); } catch { /* stockage refusé par le navigateur */ }
-        setSpot(undefined);
-      }
-    }, () => {});
-    return () => { alive = false; };
-  }, [locate]);
-  useEffect(() => {
-    if (!here || (spot && !moved(spot, here))) return;
-    // Une dizaine de mètres suffit pour des arrêts.
-    const next = { lat: +here.lat.toFixed(4), lon: +here.lon.toFixed(4) };
-    try { localStorage.setItem("autour", JSON.stringify(next)); } catch { /* stockage refusé par le navigateur */ }
-    setSpot(next);
+    if (here && (!spot || moved(spot, here))) setSpot(keepSpot("autour", here));
   }, [here, spot]);
   return { spot, sure: !!here, busy, error, locate };
 }
