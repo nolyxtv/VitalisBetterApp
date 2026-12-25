@@ -308,6 +308,8 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .locate { position: absolute; right: .75rem; bottom: 2rem; z-index: 1000; padding: 0; width: 2.75rem; display: grid; place-items: center; }
 .locate.places { bottom: 5.25rem; }
 .pin svg { display: block; filter: drop-shadow(0 1px 2px #0007); }
+/* Petit dessin, mais assez de place pour le doigt. */
+.pin::after { content: ""; position: absolute; inset: -5px -8px; }
 .going { position: absolute; left: .75rem; bottom: 2rem; z-index: 1000; display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 4.75rem); padding: .3rem; border-radius: 2rem; background: var(--surface); box-shadow: 0 2px 10px #0003; }
 .going .switch { flex: 0 1 auto; padding: 0; background: none; }
 .going .switch button { padding: 0 .8rem; }
