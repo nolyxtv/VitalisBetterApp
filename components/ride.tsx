@@ -83,6 +83,8 @@ function RideView({ rides }: { rides: RideRef[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [network, paths, quays],
   );
+  const [on, off] = [p?.board?.stop, p?.alight?.stop];
+  const keep = useMemo(() => [on, off].filter((i) => i !== undefined), [on, off]);
   const places = useMemo(() => ride?.calls.map((c) => c.stop) ?? [], [quays]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (net.error || planner.error) return <Failed retry={net.error ? net.retry : planner.retry} />;
@@ -101,7 +103,7 @@ function RideView({ rides }: { rides: RideRef[] }) {
     if (chosen) scrollTo(0, 0);
   };
 
-  const map = active && <MapView network={network} live={live} now={now} lines={lines} stops={places} show={(b) => b.trip === ref.trip} follow={ref.trip} />;
+  const map = active && <MapView network={network} live={live} now={now} lines={lines} stops={places} keep={keep} show={(b) => b.trip === ref.trip} follow={ref.trip} />;
   const quit = () => { stop(); router.push("/"); };
 
   return (

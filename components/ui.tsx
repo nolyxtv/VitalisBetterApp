@@ -217,7 +217,7 @@ export function BusCount({ live, network, now, line }: { live: Live; network: Ne
     <p className="muted map-note">
       {live.status === "down" ? "Direct indisponible : les bus ne s'affichent pas."
         : live.status === "loading" ? "Connexion au direct…"
-        : count ? line === undefined ? "Touchez un bus ou un arrêt. Position des bus estimée." : `${count} bus en route, position estimée.`
+        : count ? line === undefined ? "Touchez un bus ou un arrêt. Zoomez pour voir tous les arrêts." : `${count} bus en route, position estimée.`
         : "Aucun bus en route pour le moment."}
     </p>
   );

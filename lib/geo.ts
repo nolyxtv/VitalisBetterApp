@@ -92,3 +92,12 @@ export function decode(text: string): Point[] {
   }
   return out;
 }
+
+/** Indices des points à garder, dans l'ordre donné, pour qu'aucun ne soit à moins de `gap` d'un autre. */
+export function apart(points: { x: number; y: number }[], gap: number): number[] {
+  const kept: number[] = [];
+  points.forEach((p, i) => {
+    if (kept.every((k) => Math.hypot(points[k].x - p.x, points[k].y - p.y) >= gap)) kept.push(i);
+  });
+  return kept;
+}

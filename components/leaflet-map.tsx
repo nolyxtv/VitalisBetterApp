@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePaths } from "@/lib/hooks/data";
 import { usePosition } from "@/lib/hooks/device";
 import type { Live } from "@/lib/hooks/live";
-import type { Point } from "@/lib/geo";
+import { apart, type Point } from "@/lib/geo";
 import { usualLines } from "@/lib/lines";
 import { HERE, stopLink, tripLink } from "@/lib/links";
 import { rideLink } from "@/lib/ride";
@@ -23,6 +23,8 @@ type MapProps = {
   lines?: { points: Point[]; color: string; walk?: boolean }[];
   /** Arrêts à montrer ; tous par défaut. */
   stops?: number[];
+  /** Arrêts à ne jamais masquer, même serrés : montée et descente. */
+  keep?: number[];
   show?: (bus: Bus) => boolean;
   /** Arrêt sur lequel ouvrir la carte. */
   focus?: string;
@@ -34,10 +36,15 @@ type MapProps = {
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Une bulle s'ouvre à l'écart des boutons de zoom. */
+const clear: L.PopupOptions = { autoPanPaddingTopLeft: [56, 12], autoPanPaddingBottomRight: [12, 12] };
+
 /** De loin, seuls les arrêts les mieux desservis restent, puis seulement les bus. */
 const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : Infinity);
+/** Écart minimal entre deux arrêts, en pixels : un panneau en fait 22. De près, tous sont là. */
+const spacing = (zoom: number) => (zoom >= 17 ? 0 : zoom >= 16 ? 36 : zoom >= 15 ? 52 : 64);
 
-export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal, follow }: MapProps) {
+export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal, follow, keep }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
@@ -49,7 +56,17 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   /** Faux tant que la carte doit encore se centrer sur la position demandée. */
   const centred = useRef(true);
   const [selected, setSelected] = useState<string>();
+  // Bus touché : son trajet, et ses seuls arrêts.
+  const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
+  const quays = trip?.stops.map((s) => s.stop).join();
+  const visible = useMemo(() => {
+    if (!quays) return stops;
+    const ids = quays.split(",");
+    return ids.flatMap((id) => { const i = network.stops.findIndex((s) => s.ids.includes(id)); return i < 0 ? [] : [i]; });
+  }, [quays, stops, network]);
   const framed = useRef(false);
+  /** Arrêt demandé déjà montré : la carte n'y revient pas d'elle-même. */
+  const opened = useRef<string>(undefined);
   /** Carte déplacée à la main : elle ne suit plus le bus. */
   const [loose, setLoose] = useState(false);
   const zoomed = useRef(false);
@@ -85,7 +102,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       go.current(a.getAttribute("href")!);
     }, true);
     const known = markers.current;
-    return () => { m.remove(); known.clear(); map.current = null; framed.current = false; };
+    return () => { m.remove(); known.clear(); map.current = null; framed.current = false; opened.current = undefined; };
     // La carte n'est créée qu'une fois.
   }, []);
 
@@ -94,7 +111,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const layer = L.layerGroup().addTo(m);
     const renderer = L.canvas({ pane: "arrets", padding: 0.1 });
     const shown = new Map<Stop, L.CircleMarker>();
-    const wanted = stops ? [...new Set(stops)].map((i) => network.stops[i]) : network.stops;
+    const wanted = visible ? [...new Set(visible)].map((i) => network.stops[i]) : network.stops;
     const usual = new Map(wanted.map((s) => [s, usualLines(network, s).length]));
     const popup = (s: Stop) => {
       const el = document.createElement("div");
@@ -110,15 +127,24 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     };
     // Une ligne entière vue de loin ne garde que ses terminus.
     const ends = new Set([wanted[0], wanted.at(-1)]);
-    const enough = (s: Stop, zoom: number) =>
-      stops ? wanted.length <= 8 || zoom >= 14 || ends.has(s) : usual.get(s)! >= minLines(zoom);
+    const kept = new Set(keep?.map((i) => network.stops[i]));
+    const rank = (s: Stop) => (s.slug === focus || kept.has(s) ? 2 : visible && ends.has(s) ? 1 : 0);
+    // Les plus utiles d'abord : ce sont eux qui restent quand la place manque.
+    const ranked = [...wanted].sort((a, b) => rank(b) - rank(a) || usual.get(b)! - usual.get(a)!);
+    const readable = (zoom: number) => {
+      if (visible && wanted.length <= 8) return new Set(wanted);
+      const some = ranked.filter((s) => rank(s) || (visible ? zoom >= 13 : usual.get(s)! >= minLines(zoom)));
+      const free = new Set(apart(some.map((s) => m.project([s.lat, s.lon], zoom)), visible ? Math.min(40, spacing(zoom)) : spacing(zoom)).map((i) => some[i]));
+      for (const s of some) if (rank(s) === 2) free.add(s);
+      return free;
+    };
     const draw = () => {
-      const zoom = m.getZoom();
+      const now = readable(m.getZoom());
       for (const s of wanted) {
         const old = shown.get(s);
-        if (s.slug === focus || enough(s, zoom)) {
+        if (now.has(s)) {
           if (old) continue;
-          const mark = new StopSign([s.lat, s.lon], { renderer }).bindPopup(() => popup(s), { offset: [0, -22] });
+          const mark = new StopSign([s.lat, s.lon], { renderer }).bindPopup(() => popup(s), { offset: [0, -22], ...clear });
           shown.set(s, mark.addTo(layer));
         } else if (old && !old.isPopupOpen()) { layer.removeLayer(old); shown.delete(s); }
       }
@@ -127,10 +153,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     m.on("zoomend", draw);
     let alive = true;
     signReady().then(() => { if (alive) shown.forEach((mark) => mark.redraw()); });
-    const target = focus && network.stops.find((s) => s.slug === focus);
-    if (target) { m.setView([target.lat, target.lon], 17, { animate: false }); shown.get(target)?.openPopup(); }
+    const target = focus && opened.current !== focus && network.stops.find((s) => s.slug === focus);
+    if (target) { opened.current = focus; m.setView([target.lat, target.lon], 17, { animate: false }); shown.get(target)?.openPopup(); }
     return () => { alive = false; m.off("zoomend", draw); layer.remove(); renderer.remove(); };
-  }, [network, stops, focus, router]);
+  }, [network, visible, keep, focus, router]);
 
   useEffect(() => {
     const m = map.current!;
@@ -179,7 +205,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
           html: `<span style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`,
         });
         const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
-        known.set(b.id, marker.bindPopup(text).on("click", () => setSelected(b.id)).addTo(m));
+        known.set(b.id, marker.bindPopup(text, clear).on("click", () => setSelected(b.id)).addTo(m));
       }
     };
     place();
@@ -197,7 +223,6 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   }, [target?.lat, target?.lon, loose]);
 
   // Trajet du bus touché
-  const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
   useEffect(() => {
     if (!trip) return;
     const points = tripRoute(network, paths ?? {}, trip);
@@ -234,6 +259,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
       </button>
       {target && loose && <button className="button recenter" onClick={() => setLoose(false)}>Revenir au bus</button>}
+      {trip && <button className="button recenter" onClick={() => { map.current?.closePopup(); setSelected(undefined); }}>Tout afficher</button>}
       {position.error && <p className="map-error" role="status">{position.error}</p>}
     </div>
   );

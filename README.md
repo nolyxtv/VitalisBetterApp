@@ -14,11 +14,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/accueil.png" width="19%" alt="Accueil : Maison, Travail et les prochains bus des arrêts favoris">
-  <img src="docs/arret.png" width="19%" alt="Page d'un arrêt : une ligne par bus, avec son temps d'attente">
-  <img src="docs/trajet.png" width="19%" alt="Détail d'un trajet : marche, bus, arrêt de descente">
-  <img src="docs/lieux.png" width="19%" alt="Itinéraire : lieux connus avec leur nom d'arrêt">
-  <img src="docs/adresse.png" width="19%" alt="Itinéraire : suggestions d'adresses pendant la frappe">
+  <img src="docs/accueil.png" width="32%" alt="Accueil : Maison, Travail et les prochains bus des arrêts favoris">
+  <img src="docs/arret.png" width="32%" alt="Page d'un arrêt : le prochain bus, le bouton pour le suivre et les autres bus">
+  <img src="docs/trajet.png" width="32%" alt="Détail d'un trajet : marche, bus, arrêt de descente">
+  <img src="docs/suivi.png" width="32%" alt="Suivi d'un bus : dans combien de temps il passe, puis où descendre">
+  <img src="docs/lieux.png" width="32%" alt="Itinéraire : lieux connus avec leur nom d'arrêt">
+  <img src="docs/adresse.png" width="32%" alt="Itinéraire : suggestions d'adresses pendant la frappe">
 </p>
 
 ## À propos de l'app
@@ -42,7 +43,7 @@ Partez d'une adresse, d'un lieu connu, d'un arrêt ou de votre position. La marc
 Indiquez l'heure à laquelle vous devez être sur place : l'app vous dit quand partir.
 
 ### 🗺️ La carte du réseau
-Les arrêts, les bus en route et votre position qui avance avec vous. La position des bus est estimée d'après leurs horaires en direct.
+Les arrêts, les bus en route et votre position qui avance avec vous. De loin, seuls les arrêts principaux s'affichent ; touchez un bus pour ne voir que son trajet. La position des bus est estimée d'après leurs horaires en direct.
 
 ### ⭐ Vos favoris, même hors ligne
 Vos arrêts et vos trajets sur l'accueil. Sans réseau, les derniers horaires consultés restent disponibles.
