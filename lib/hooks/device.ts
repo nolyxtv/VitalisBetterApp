@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { remember } from "../recents";
 
 const listeners = new Set<() => void>();
 const subscribe = (f: () => void) => {
@@ -11,15 +12,17 @@ const readRaw = (key: string) => {
   try { return localStorage.getItem(key) ?? "[]"; } catch { return "[]"; }
 };
 
+const parseList = (raw: string): string[] => {
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((s) => typeof s === "string") : [];
+  } catch { return []; }
+};
+
 /** Liste gardée sur l'appareil : arrêts favoris ou trajets (« départ>arrivée »). */
 export function useFavorites(key: "favoris" | "trajets" = "favoris") {
   const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => "[]");
-  const list = useMemo<string[]>(() => {
-    try {
-      const v = JSON.parse(raw);
-      return Array.isArray(v) ? v.filter((s) => typeof s === "string") : [];
-    } catch { return []; }
-  }, [raw]);
+  const list = useMemo(() => parseList(raw), [raw]);
   const toggle = (slug: string) => {
     try {
       localStorage.setItem(key, JSON.stringify(list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]));
@@ -27,6 +30,27 @@ export function useFavorites(key: "favoris" | "trajets" = "favoris") {
     listeners.forEach((f) => f());
   };
   return { list, toggle };
+}
+
+/** Historique, gardé sur l'appareil : arrêts et trajets consultés, du plus récent au plus ancien. */
+export function useRecents() {
+  const raw = useSyncExternalStore(subscribe, () => readRaw("recents"), () => "[]");
+  return { list: useMemo(() => parseList(raw), [raw]), clear: forgetRecents };
+}
+
+const keepRecents = (list: string[]) => {
+  try { localStorage.setItem("recents", JSON.stringify(list)); } catch { /* stockage refusé par le navigateur */ }
+  listeners.forEach((f) => f());
+};
+const forgetRecents = () => keepRecents([]);
+
+/** Note une consultation après deux secondes : un passage éclair ou un réglage en cours ne compte pas. */
+export function useRemember(key?: string) {
+  useEffect(() => {
+    if (!key) return;
+    const timer = setTimeout(() => keepRecents(remember(parseList(readRaw("recents")), key)), 2000);
+    return () => clearTimeout(timer);
+  }, [key]);
 }
 
 /** Lieux personnels, gardés sur l'appareil. */

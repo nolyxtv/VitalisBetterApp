@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { useNetwork, useStopTimes } from "@/lib/hooks/data";
-import { useFavorites } from "@/lib/hooks/device";
+import { useFavorites, useRemember } from "@/lib/hooks/device";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
 import { departures, groupDepartures } from "@/lib/schedule";
@@ -25,6 +25,7 @@ function StopView({ slug }: { slug: string }) {
   const times = useStopTimes(stop?.slug);
   const live = useRealtime(now, stop?.ids ?? []);
   const { list: favorites, toggle } = useFavorites();
+  useRemember(stop?.slug);
 
   const all = useMemo(() => (network && times.data ? departures(network, times.data, now, live.rt) : undefined), [network, times.data, now, live.rt]);
   if (net.error) return <Failed retry={net.retry} />;

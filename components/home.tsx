@@ -13,6 +13,7 @@ import { distance, normalize } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network } from "@/lib/types";
 import { Anchors } from "./anchors";
+import { Recents } from "./recents";
 import { FollowedRide } from "./ride";
 import { Banner, Expired, Failed, LineRow, Loading, Notice, StopLink } from "./ui";
 
@@ -122,6 +123,7 @@ export function Home() {
         <>
           <FollowedRide network={network} now={now} />
           {anchored && <Anchors network={network} favorites={favorites} />}
+          <Recents network={network} />
           <Nearby network={network} />
           {!anchored && <Anchors network={network} favorites={favorites} />}
         </>

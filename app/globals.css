@@ -153,6 +153,8 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
 .row.line { grid-template-columns: 3.75rem 1fr; align-items: center; }
 .row.line .name { font-weight: 500; }
 
+.row.recent { grid-template-columns: auto 1fr; gap: .9rem; align-items: center; }
+.row.recent svg { color: var(--link); }
 .row.spot { grid-template-columns: 1fr; gap: 0; width: 100%; border: 0; background: none; text-align: left; }
 .row.spot + .row { border-top: 1px solid var(--rule); }
 .row.spot:hover { background: var(--soft); }

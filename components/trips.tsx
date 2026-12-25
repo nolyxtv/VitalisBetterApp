@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { addressOf } from "@/lib/address";
 import { useNetwork } from "@/lib/hooks/data";
-import { useFavorites, usePosition, type Position } from "@/lib/hooks/device";
+import { useAnchors, useFavorites, usePosition, useRemember, type Position } from "@/lib/hooks/device";
 import { nameOf, placeOf, useJourneys } from "@/lib/hooks/journeys";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
@@ -54,6 +54,10 @@ export function TripPage() {
   const to = useMemo(() => network && placeOf(network, vers, position.here), [network, vers, position.here]);
   const goal = useMemo(() => addressOf(vers), [vers]);
   const same = de === vers || (!!from && !!to && "stop" in from && "stop" in to && from.stop === to.stop);
+  // Maison et Travail ont déjà leur bouton sur l'accueil.
+  const { anchors } = useAnchors();
+  const known = !!network && !same && !!nameOf(network, de) && !!nameOf(network, vers);
+  useRemember(known && !(de === HERE && Object.values(anchors).includes(vers)) ? `${de}>${vers}` : undefined);
   const { list, error, retry } = useJourneys(network, feed, time, same ? undefined : from, same ? undefined : to, undefined, by);
 
   const ends = useMemo((): [Position, Position] | undefined => {
