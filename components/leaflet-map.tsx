@@ -1,21 +1,22 @@
 "use client";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePaths } from "@/lib/hooks/data";
-import { nearestAddress, pointAddress } from "@/lib/address";
-import { anchorNames, readAnchors, setAnchor, useAnchors, useMapPosition, type AnchorKey } from "@/lib/hooks/device";
+import { inArea } from "@/lib/address";
+import { anchorNames, useAnchors, useMapPosition, type AnchorKey } from "@/lib/hooks/device";
 import { nameOf, placeOf } from "@/lib/hooks/journeys";
 import type { Live } from "@/lib/hooks/live";
 import { apart, type Point } from "@/lib/geo";
 import { usualLines } from "@/lib/lines";
-import { HERE, stopLink, tripLink } from "@/lib/links";
+import { ANCHORS, HERE, stopLink, tripLink } from "@/lib/links";
 import { rideLink } from "@/lib/ride";
 import { dayKey } from "@/lib/schedule";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
-import { anchorIcon, pin } from "./anchor-marker";
+import { anchorIcon } from "./anchor-marker";
 import { busIcon, steer } from "./bus-marker";
 import { Icon } from "./icons";
 import { signReady, StopSign } from "./stop-layer";
@@ -80,17 +81,14 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const [loose, setLoose] = useState(false);
   const zoomed = useRef(false);
   const { anchors } = useAnchors();
-  /** Lieu en cours de placement : un repère fixe reste au centre, la carte glisse dessous. */
-  const [placing, setPlacing] = useState<AnchorKey>();
-  const [tooFar, setTooFar] = useState(false);
-  /** Repère dont la bulle doit s'ouvrir, ou se rouvrir quand il est redessiné. */
-  const openPin = useRef<AnchorKey>(undefined);
+  /** Lieu montré dans la barre Maison et Travail. */
+  const [going, setGoing] = useState<AnchorKey>();
 
   useEffect(() => {
     const m = L.map(box.current!, { scrollWheelZoom: !lines }).setView([46.5802, 0.3404], 15);
     // La carte du réseau s'ouvre là où on était, si c'est dans le secteur.
-    const near = !lines && position.last && pointAddress(position.last);
-    if (near) m.setView([near.lat, near.lon], 16, { animate: false });
+    const near = position.last;
+    if (!lines && near && inArea(near)) m.setView([near.lat, near.lon], 16, { animate: false });
     map.current = m;
     m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -255,59 +253,30 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const place = placeOf(network, anchors[key] ?? "");
     return place && ("stop" in place ? network.stops[place.stop] : place);
   };
-  const startPlacing = (key: AnchorKey) => {
+  const showAnchor = (key: AnchorKey) => {
     const m = map.current!;
     m.closePopup();
     setSelected(undefined);
-    setTooFar(false);
-    setPlacing(key);
+    setGoing(key);
     centred.current = true;
     const at = anchorAt(key);
-    if (at) m.setView([at.lat, at.lon], Math.max(m.getZoom(), 17));
+    if (at) m.setView([at.lat, at.lon], Math.max(m.getZoom(), 15));
   };
-  const place = (key: AnchorKey) => {
-    const { lat, lng: lon } = map.current!.getCenter();
-    const point = pointAddress({ lat, lon });
-    if (!point) return setTooFar(true);
-    centred.current = true;
-    openPin.current = key;
-    setPlacing(undefined);
-    setAnchor(key, point.id);
-    // Le point est gardé tout de suite ; son adresse arrive après, s'il n'a pas changé entre-temps.
-    nearestAddress(point, AbortSignal.timeout(8000)).then((name) => {
-      const named = name && pointAddress(point, name);
-      if (named && readAnchors()[key] === point.id) setAnchor(key, named.id);
-    }, () => { /* sans réponse, le point garde son nom provisoire */ });
-  };
-  const start = useRef(startPlacing);
-  start.current = startPlacing;
 
   // Maison et Travail, sur la carte du réseau seulement.
   useEffect(() => {
     if (lines) return;
     const layer = L.layerGroup().addTo(map.current!);
-    const pins = new Map<AnchorKey, L.Marker>();
     for (const key of anchorKeys) {
       const slug = anchors[key];
       const at = anchorAt(key);
-      if (!slug || !at || key === placing) continue;
-      const el = document.createElement("div");
-      el.className = "stop-popup";
-      el.innerHTML = `<strong>${anchorNames[key]}</strong><span>${escape(nameOf(network, slug) ?? "")}</span><p><a data-app href="${escape(tripLink({ de: HERE, vers: slug }))}">Y aller</a><button>Déplacer</button><button>Retirer</button></p>`;
-      const [shift, remove] = el.querySelectorAll("button");
-      shift.addEventListener("click", () => start.current(key));
-      remove.addEventListener("click", () => setAnchor(key));
+      if (!slug || !at) continue;
+      const text = `<div class="stop-popup"><strong>${anchorNames[key]}</strong><span>${escape(nameOf(network, slug) ?? "")}</span><p><a data-app href="${escape(tripLink({ de: HERE, vers: slug }))}">Y aller</a><a data-app href="${ANCHORS}">Modifier</a></p></div>`;
       // Au-dessus des arrêts, sous les bus.
-      const marker = L.marker([at.lat, at.lon], { icon: anchorIcon(key), zIndexOffset: 500, alt: anchorNames[key], title: anchorNames[key] });
-      pins.set(key, marker.bindPopup(el, clear).addTo(layer));
+      L.marker([at.lat, at.lon], { icon: anchorIcon(key), zIndexOffset: 500, alt: anchorNames[key], title: anchorNames[key] }).bindPopup(text, clear).addTo(layer);
     }
-    if (openPin.current) pins.get(openPin.current)?.openPopup();
-    openPin.current = undefined;
-    return () => {
-      for (const [key, marker] of pins) if (marker.isPopupOpen()) openPin.current = key;
-      layer.remove();
-    };
-  }, [anchors, placing, network, lines]);
+    return () => { layer.remove(); };
+  }, [anchors, network, lines]);
 
   const spot = position.here ?? position.rough;
   useEffect(() => {
@@ -340,29 +309,24 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       <button className="button locate" onClick={() => { centred.current = false; setLoose(true); setAsked(true); position.locate(); }} disabled={asked && position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
         <Icon name="locate" />
       </button>
-      {!lines && !placing && (
-        <button className="button locate place" onClick={() => startPlacing(anchorKeys.find((k) => !anchorAt(k)) ?? "maison")} aria-label="Placer Maison ou Travail sur la carte" title="Placer Maison ou Travail">
+      {!lines && (
+        <button className="button locate places" onClick={() => (going ? setGoing(undefined) : showAnchor(anchorKeys.find(anchorAt) ?? "maison"))} aria-expanded={!!going} aria-label="Maison et Travail" title="Maison et Travail">
           <Icon name="home" />
         </button>
       )}
-      {placing && (
-        <>
-          <span className="aim" dangerouslySetInnerHTML={{ __html: pin(placing) }} />
-          <div className="placing" role="group" aria-label="Placer un lieu sur la carte">
-            <div className="switch" role="group" aria-label="Lieu à placer">
-              {anchorKeys.map((k) => <button key={k} aria-pressed={k === placing} onClick={() => startPlacing(k)}>{anchorNames[k]}</button>)}
-            </div>
-            <p role="status">{tooFar ? "Ce point est trop loin de Poitiers." : (asked && position.error) || "Déplacez la carte sous le repère."}</p>
-            <div className="actions">
-              <button className="button primary" onClick={() => place(placing)}>Placer ici</button>
-              <button className="button" onClick={() => setPlacing(undefined)}>Annuler</button>
-            </div>
+      {going && (
+        <div className="going" role="group" aria-label="Maison et Travail">
+          <div className="switch">
+            {anchorKeys.map((k) => <button key={k} aria-pressed={k === going} onClick={() => showAnchor(k)}>{anchorNames[k]}</button>)}
           </div>
-        </>
+          {anchorAt(going)
+            ? <Link className="button primary" href={tripLink({ de: HERE, vers: anchors[going] })}>Y aller</Link>
+            : <Link className="button primary" href={ANCHORS}>Ajouter</Link>}
+        </div>
       )}
       {target && loose && <button className="button recenter" onClick={() => setLoose(false)}>Revenir au bus</button>}
-      {trip && !placing && <button className="button recenter" onClick={() => { map.current?.closePopup(); setSelected(undefined); }}>Tout afficher</button>}
-      {asked && position.error && !placing && <p className="map-error" role="status">{position.error}</p>}
+      {trip && !going && <button className="button recenter" onClick={() => { map.current?.closePopup(); setSelected(undefined); }}>Tout afficher</button>}
+      {asked && position.error && !going && <p className="map-error" role="status">{position.error}</p>}
     </div>
   );
 }

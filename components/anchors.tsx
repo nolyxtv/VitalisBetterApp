@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { anchorNames, setAnchor, useAnchors, type AnchorKey } from "@/lib/hooks/device";
 import { nameOf } from "@/lib/hooks/journeys";
 import { HERE, tripLink } from "@/lib/links";
@@ -14,6 +14,13 @@ const keys = Object.keys(anchorNames) as AnchorKey[];
 export function Anchors({ network, favorites }: { network: Network; favorites: Stop[] }) {
   const { anchors } = useAnchors();
   const [editing, setEditing] = useState(false);
+  const box = useRef<HTMLElement>(null);
+  // Venu de la carte pour choisir un lieu.
+  useEffect(() => {
+    if (location.hash !== "#lieux") return;
+    setEditing(true);
+    box.current?.scrollIntoView({ block: "center" });
+  }, []);
   const places = keys.map((key) => ({ key, slug: anchors[key] ?? "", name: nameOf(network, anchors[key] ?? "") }));
   const face = (key: AnchorKey, note: string) => (
     <>
@@ -22,7 +29,7 @@ export function Anchors({ network, favorites }: { network: Network; favorites: S
     </>
   );
   return (
-    <section>
+    <section id="lieux" ref={box}>
       <div className="heading">
         <h2>Y aller</h2>
         {(editing || places.some((p) => p.name)) && <button className="button" onClick={() => setEditing(!editing)}>{editing ? "Terminé" : "Modifier"}</button>}

@@ -1,6 +1,9 @@
 /** Désigne la position de l'appareil dans l'adresse d'un itinéraire. */
 export const HERE = "ici";
 
+/** Réglage de Maison et Travail, sur l'accueil. */
+export const ANCHORS = "/#lieux";
+
 export const stopLink = (slug: string) => `/arret?id=${slug}`;
 export const lineLink = (slug: string, headsign?: string) =>
   `/ligne?id=${slug}${headsign ? `&vers=${encodeURIComponent(headsign)}` : ""}`;

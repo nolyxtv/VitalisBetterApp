@@ -31,7 +31,7 @@ Vous ne connaissez pas Poitiers ? Tapez une adresse ou choisissez « Gare de Poi
 Une ligne par bus, avec son temps d'attente. Touchez-la pour voir les heures suivantes et les retards.
 
 ### 🏠 Maison et Travail
-Un seul bouton pour rentrer chez vous ou aller travailler, depuis l'endroit où vous êtes. Choisissez une adresse, ou placez le repère directement sur la carte.
+Un seul bouton pour rentrer chez vous ou aller travailler, depuis l'endroit où vous êtes. Vos deux lieux sont aussi sur la carte.
 
 ### 🔔 Suivez votre bus
 Une fois à bord, l'app compte les arrêts et vous dit quand descendre. L'écran reste allumé tant que le suivi est ouvert.
@@ -62,7 +62,7 @@ Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applicatio
 
 - **Aucun compte, aucune publicité, aucun traceur.**
 - Vos favoris, votre historique, Maison et Travail restent sur votre appareil. L'historique garde les quatre dernières consultations et s'efface d'un toucher. Votre dernière position y est aussi gardée, à une dizaine de mètres près, pour retrouver tout de suite les arrêts proches et votre point sur la carte.
-- Pour un itinéraire, le texte tapé, le départ et l'arrivée (votre position comprise, à une dizaine de mètres près) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied. Un lieu placé sur la carte lui est aussi envoyé, pour trouver son adresse.
+- Pour un itinéraire, le texte tapé, le départ et l'arrivée (votre position comprise, à une dizaine de mètres près) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.
 - Le fond de carte vient d'OpenStreetMap, qui reçoit la zone affichée.
 
 ## Bon à savoir
@@ -98,7 +98,7 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/walk.ts` : chemins à pied par les rues, demandés par le navigateur au service piéton de l'IGN (`data.geopf.fr`). Sans réponse, l'estimation reste.
 - `lib/ride.ts` : suivi d'un bus (`/bus`), de la montée à la descente, d'après les heures en direct de chaque arrêt de sa course.
 - `lib/places.ts` : lieux connus proposés dans l'itinéraire (gare, Futuroscope, CHU…), chacun relié à un arrêt. Un lieu dont l'arrêt disparaît des horaires n'est plus proposé.
-- `lib/address.ts` : recherche d'adresses de l'itinéraire et adresse d'un point placé sur la carte, demandées par le navigateur au géocodage public de l'IGN (`data.geopf.fr`, sans clé), limitée à 40 km autour de Poitiers.
+- `lib/address.ts` : recherche d'adresses de l'itinéraire, demandée par le navigateur au géocodage public de l'IGN (`data.geopf.fr`, sans clé), limitée à 40 km autour de Poitiers.
 - `lib/hooks/` : chargement des fichiers (`data.ts`), heure et direct (`live.ts`), favoris, Maison et Travail, position (`device.ts`), trajets (`journeys.ts`).
 - `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 - `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.

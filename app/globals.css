@@ -306,10 +306,14 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 /* Leaflet donne le focus à la carte dès qu'on la touche. */
 .map:focus-visible { outline: none; }
 .locate { position: absolute; right: .75rem; bottom: 2rem; z-index: 1000; padding: 0; width: 2.75rem; display: grid; place-items: center; }
-.locate.place { bottom: 5.25rem; }
-.aim { position: absolute; left: 50%; top: 50%; z-index: 1000; width: 40px; height: 50px; margin: -50px 0 0 -20px; pointer-events: none; }
-.pin svg, .aim svg { display: block; filter: drop-shadow(0 1px 2px #0007); }
-.placing { position: absolute; left: .75rem; bottom: 2rem; z-index: 1000; display: grid; gap: .6rem; width: min(22rem, 100% - 5rem); padding: .75rem; border-radius: var(--radius); background: var(--surface); box-shadow: 0 2px 10px #0003; }
+.locate.places { bottom: 5.25rem; }
+.pin svg { display: block; filter: drop-shadow(0 1px 2px #0007); }
+.going { position: absolute; left: .75rem; bottom: 2rem; z-index: 1000; display: flex; align-items: center; gap: .4rem; max-width: calc(100% - 4.75rem); padding: .3rem; border-radius: 2rem; background: var(--surface); box-shadow: 0 2px 10px #0003; }
+.going .switch { flex: 0 1 auto; padding: 0; background: none; }
+.going .switch button { padding: 0 .8rem; }
+.going .switch button[aria-pressed="true"] { background: var(--soft); color: var(--link); }
+.going .button { flex: none; color: #fff; }
+@media (max-width: 22.5rem) { .going .switch button { padding: 0 .55rem; } .going .button { padding-inline: .8rem; } }
 .map-error { position: absolute; inset: auto 4.25rem 2rem .75rem; z-index: 1000; background: var(--surface); border-radius: .6rem; padding: .6rem .8rem; }
 /* Couche à part : le zoom la redimensionne sans la redessiner. */
 .leaflet-arrets-pane canvas { will-change: transform; }
@@ -319,7 +323,7 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .leaflet-popup-content { font-size: 1rem; line-height: 1.4; }
 .stop-popup { display: grid; gap: .4rem; }
 .leaflet-container .stop-popup p { margin: 0; display: flex; gap: 1rem; }
-.leaflet-container .stop-popup p :is(a, button) { border: 0; background: none; text-decoration: underline; color: #00525e; font-weight: 700; padding: .4rem 0; }
+.leaflet-container .stop-popup p a { color: #00525e; font-weight: 700; padding: .4rem 0; }
 /* Bus vu du dessus. Seul le dessin capte le doigt, pas le carré autour : les arrêts voisins restent accessibles. */
 .leaflet-container .bus { pointer-events: none; }
 .coach { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }

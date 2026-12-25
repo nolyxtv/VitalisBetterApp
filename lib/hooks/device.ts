@@ -65,7 +65,7 @@ const parseAnchors = (raw: string): Anchors => {
     return Object.fromEntries(Object.keys(anchorNames).filter((k) => typeof v[k] === "string").map((k) => [k, v[k]]));
   } catch { return {}; }
 };
-export const readAnchors = () => parseAnchors(readRaw("reperes"));
+const readAnchors = () => parseAnchors(readRaw("reperes"));
 
 /** Sans `slug`, le lieu est retiré. */
 export function setAnchor(key: AnchorKey, slug?: string) {
