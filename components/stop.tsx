@@ -7,6 +7,7 @@ import { useFavorites, useRemember } from "@/lib/hooks/device";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
 import { departures, groupDepartures } from "@/lib/schedule";
+import { Icon } from "./icons";
 import { Alerts, Banner, Expired, Failed, GroupCard, LiveDown, LiveIcon, Loading, Notice, Phone, Star } from "./ui";
 
 /** Bus montrés d'emblée sous le premier. */
@@ -53,8 +54,8 @@ function StopView({ slug }: { slug: string }) {
         <LiveDown live={live} />
         {first ? <GroupCard key={first.key} group={first} network={network} now={now} sign /> : !groups && !times.error && <div className="sign" />}
         <div className="actions">
-          <Link className="button" href={tripLink({ de: HERE, vers: slug })}>Y aller</Link>
-          <Link className="button" href={`/carte?arret=${slug}`}>Carte</Link>
+          <Link className="button" href={tripLink({ de: HERE, vers: slug })}><Icon name="path" size={20} />Y aller</Link>
+          <Link className="button" href={`/carte?arret=${slug}`}><Icon name="map" size={20} />Carte</Link>
         </div>
       </Banner>
       <Expired network={network} now={now} />

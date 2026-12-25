@@ -112,3 +112,4 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - Le temps réel ne contient que les heures de passage : ni position GPS, ni alertes, ni courses supprimées observées. L'app sait lire ces informations si elles apparaissent.
 - Adresses : [Base Adresse Nationale](https://adresse.data.gouv.fr/).
 - Fond de carte : OpenStreetMap.
+- Icônes : [Phosphor Icons](https://phosphoricons.com), licence MIT.

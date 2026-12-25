@@ -7,6 +7,7 @@ import { rideLink } from "@/lib/ride";
 import { buses } from "@/lib/positions";
 import { activeAlerts, clock, dayKey, frenchDate, type Departure, type Group } from "@/lib/schedule";
 import type { Alert, Line, Network, Stop } from "@/lib/types";
+import { Icon } from "./icons";
 
 export function Badge({ line }: { line: Line }) {
   return (
@@ -60,18 +61,12 @@ export const LiveDown = ({ live }: { live: Live }) =>
 
 export const LiveIcon = () => (
   <>
-    <svg className="live" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M2 1.500A8.500 8.500 0 0 1 10.500 10M2 6a4 4 0 0 1 4 4" /><circle cx="2.200" cy="9.800" r=".6" />
-    </svg>
+    <Icon name="live" size={13} className="live" />
     <span className="sr">, en direct</span>
   </>
 );
 
-export const Walk = () => (
-  <svg className="on-foot" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="13" cy="4" r="1.500" /><path d="m7 21 3-6M16 21l-2-6-3-3 1-5M7 12l1-3 4-2 2 3 3 1" />
-  </svg>
-);
+export const Walk = () => <Icon name="walk" size={22} className="on-foot" />;
 
 const minutesTo = (epoch: number, now: number) => Math.floor((epoch - now) / 60);
 export const isTomorrow = (epoch: number, now: number) => dayKey(epoch) !== dayKey(now);
@@ -128,9 +123,7 @@ function punctuality(d: Departure) {
 /** Le geste principal une fois son bus trouvé : même bouton partout. */
 export const Follow = ({ href, label = "Suivre ce bus" }: { href: string; label?: string }) => (
   <Link className="button primary follow" href={href}>
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 4h12a2 2 0 0 1 2 2v11H4V6a2 2 0 0 1 2-2zM4 12h16M7 17v3M17 17v3M8 14.500v.01M16 14.500v.01" />
-    </svg>
+    <Icon name="busOn" />
     {label}
   </Link>
 );
@@ -182,6 +175,13 @@ export const StopLink = ({ stop, note }: { stop: Stop; note?: string }) => (
   </Link>
 );
 
+export const Search = ({ value, set, label, placeholder }: { value: string; set: (text: string) => void; label: string; placeholder: string }) => (
+  <div className="search">
+    <Icon name="search" size={22} />
+    <input type="search" value={value} onChange={(e) => set(e.target.value)} placeholder={placeholder} aria-label={label} autoComplete="off" enterKeyHint="search" />
+  </div>
+);
+
 /** Coupe une page longue en vues : une seule à l'écran. */
 export function Views<T extends string>({ label, value, options, pick }: { label: string; value: T; options: Record<T, string>; pick: (view: T) => void }) {
   return (
@@ -193,9 +193,7 @@ export function Views<T extends string>({ label, value, options, pick }: { label
 
 export const Star = ({ on, label, toggle }: { on: boolean; label: string; toggle: () => void }) => (
   <button className="star" aria-pressed={on} aria-label={label} onClick={toggle}>
-    <svg viewBox="0 0 24 24" width="28" height="28" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-      <path d="m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z" />
-    </svg>
+    <Icon name={on ? "starOn" : "star"} size={26} />
   </button>
 );
 

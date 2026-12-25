@@ -7,7 +7,7 @@ import { useNow, useRealtime } from "@/lib/hooks/live";
 import { categories, category, searchLines } from "@/lib/lines";
 import { stopLink } from "@/lib/links";
 import { MapView } from "./map-view";
-import { Alerts, Banner, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone, Views } from "./ui";
+import { Alerts, Banner, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone, Search, Views } from "./ui";
 
 export function LinesPage() {
   const [query, setQuery] = useState("");
@@ -20,10 +20,7 @@ export function LinesPage() {
     <>
       <Banner>
         <h1>Lignes</h1>
-        <input
-          type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Numéro ou destination" aria-label="Chercher une ligne" autoComplete="off" enterKeyHint="search"
-        />
+        <Search value={query} set={setQuery} placeholder="Numéro ou destination" label="Chercher une ligne" />
       </Banner>
       {query.trim() && (found.length
         ? <div className="list">{found.map((l) => <LineRow key={l.id} line={l} />)}</div>

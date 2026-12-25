@@ -1,6 +1,7 @@
 import L from "leaflet";
+import { drawings } from "./icons";
 
-const SIGN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 27" width="80" height="108"><path d="M10 18v8" stroke="#04262c" stroke-width="2" stroke-linecap="round"/><rect x="1" y="1" width="18" height="18" rx="4.500" fill="#00525e" stroke="#fff" stroke-width="1.500"/><path d="M5.500 6.200A1.700 1.700 0 0 1 7.200 4.500h5.600a1.700 1.700 0 0 1 1.700 1.700V14h-1v1.300h-1.800V14H8.300v1.300H6.500V14h-1z" fill="#fff"/><path d="M7 6.300h6v3.700H7z" fill="#00525e"/><circle cx="7.500" cy="12" r=".8" fill="#00525e"/><circle cx="12.500" cy="12" r=".8" fill="#00525e"/></svg>`;
+const SIGN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 27" width="80" height="108"><path d="M10 18v8" stroke="#04262c" stroke-width="2" stroke-linecap="round"/><rect x="1" y="1" width="18" height="18" rx="5" fill="#00525e" stroke="#fff" stroke-width="1.500"/><path transform="translate(3.500 3.500) scale(.0508)" fill="#fff" d="${drawings.busOn[0]}"/></svg>`;
 
 // L'icône est convertie une seule fois en image, puis recopiée pour chaque arrêt.
 let bitmap: HTMLCanvasElement | undefined;

@@ -16,7 +16,7 @@ import type { Network } from "@/lib/types";
 import { Anchors } from "./anchors";
 import { Recents } from "./recents";
 import { FollowedRide } from "./ride";
-import { Banner, Expired, Failed, LineRow, Loading, Notice, StopLink } from "./ui";
+import { Banner, Expired, Failed, LineRow, Loading, Notice, Search, StopLink } from "./ui";
 
 const away = (meters: number) => {
   const minutes = Math.max(1, Math.round(walkTime(meters) / 60));
@@ -89,10 +89,7 @@ export function Home() {
       <Banner route>
         <h1>Où <span className="nowrap">prenez-vous</span> <span className="nowrap">le bus ?</span></h1>
         <form role="search" onSubmit={(e) => { e.preventDefault(); if (first) router.push(first); }}>
-          <input
-            type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Un arrêt, une ligne, un lieu" aria-label="Chercher un arrêt, une ligne ou un lieu" autoComplete="off" enterKeyHint="search"
-          />
+          <Search value={query} set={setQuery} placeholder="Un arrêt, une ligne, un lieu" label="Chercher un arrêt, une ligne ou un lieu" />
         </form>
       </Banner>
       {net.error && <Failed retry={net.retry} />}

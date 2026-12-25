@@ -5,12 +5,10 @@ import { anchorNames, useAnchors, type AnchorKey } from "@/lib/hooks/device";
 import { nameOf } from "@/lib/hooks/journeys";
 import { HERE, tripLink } from "@/lib/links";
 import type { Network, Stop } from "@/lib/types";
+import { Tile, type IconName } from "./icons";
 import { StopPicker } from "./stop-picker";
 
-const icons: Record<AnchorKey, string> = {
-  maison: "M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6",
-  travail: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
-};
+const icons: Record<AnchorKey, IconName> = { maison: "home", travail: "work" };
 const keys = Object.keys(anchorNames) as AnchorKey[];
 
 /** Maison et Travail : un toucher donne le trajet depuis la position. */
@@ -20,7 +18,7 @@ export function Anchors({ network, favorites }: { network: Network; favorites: S
   const places = keys.map((key) => ({ key, slug: anchors[key] ?? "", name: nameOf(network, anchors[key] ?? "") }));
   const face = (key: AnchorKey, note: string) => (
     <>
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[key]} /></svg>
+      <Tile name={icons[key]} />
       <span><strong>{anchorNames[key]}</strong><small>{note}</small></span>
     </>
   );
