@@ -7,7 +7,7 @@ import { useNow, useRealtime } from "@/lib/hooks/live";
 import { categories, category, searchLines } from "@/lib/lines";
 import { stopLink } from "@/lib/links";
 import { MapView } from "./map-view";
-import { Alerts, Banner, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone } from "./ui";
+import { Alerts, Banner, BusCount, Expired, Failed, LineRow, Loading, Notice, Phone, Views } from "./ui";
 
 export function LinesPage() {
   const [query, setQuery] = useState("");
@@ -55,6 +55,7 @@ function LineView({ slug, toward }: { slug: string; toward?: string }) {
   const detail = useLine(line?.slug);
   const live = useRealtime(now);
   const [chosen, setSide] = useState<number>();
+  const [view, setView] = useState<"stops" | "map">("stops");
   const side = chosen ?? Math.max(0, detail.data?.directions.findIndex((d) => d.headsign === toward) ?? 0);
   const direction = detail.data?.directions[side];
   const lines = useMemo(() => direction && line && [{ points: direction.shape, color: line.color }], [direction, line]);
@@ -85,13 +86,17 @@ function LineView({ slug, toward }: { slug: string; toward?: string }) {
               ))}
             </div>
           )}
-          <MapView network={network} live={live} now={now} lines={lines} stops={direction.stops} show={(b) => b.line === index} />
-          <BusCount live={live} network={network} now={now} line={index} />
-          <ol className="stops" style={{ "--line": line.color } as React.CSSProperties}>
+          <Views label="Affichage" value={view} pick={setView} options={{ stops: "Arrêts", map: "Carte" }} />
+          {view === "map" ? (
+            <div className="alone">
+              <MapView network={network} live={live} now={now} lines={lines} stops={direction.stops} show={(b) => b.line === index} />
+              <BusCount live={live} network={network} now={now} line={index} />
+            </div>
+          ) : <ol className="stops" style={{ "--line": line.color } as React.CSSProperties}>
             {direction.stops.map((s, i) => (
               <li key={i}><Link href={stopLink(network.stops[s].slug)}>{network.stops[s].name}</Link></li>
             ))}
-          </ol>
+          </ol>}
           <p className="muted">Trajet le plus fréquent ; certaines courses desservent d'autres arrêts.</p>
         </>
       )}

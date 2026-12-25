@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useNetwork, usePaths, usePlanner } from "@/lib/hooks/data";
 import { useAwake, useFollowed } from "@/lib/hooks/device";
 import { useNow, useRealtime } from "@/lib/hooks/live";
@@ -11,7 +11,7 @@ import { findRide, progress, readRides, rideLink, type Progress, type RideRef } 
 import { clock } from "@/lib/schedule";
 import type { Network } from "@/lib/types";
 import { MapView } from "./map-view";
-import { Badge, Banner, Failed, LiveDown, LiveIcon, Loading, Notice } from "./ui";
+import { Badge, Banner, Failed, LiveDown, LiveIcon, Loading, Notice, Views } from "./ui";
 
 export function RidePage() {
   const text = useSearchParams().get("suivi") ?? "";
@@ -32,7 +32,7 @@ function order(p: Progress, network: Network, now: number): { lead: string; main
   switch (p.phase) {
     case "canceled": return { lead: "Ce bus est", main: "Supprimé", more: "Cherchez un autre départ." };
     case "waiting": return {
-      lead: `Votre bus passe à ${name(p.board)}`, main: p.board!.time - now >= 3600 ? `à ${clock(p.board!.time)}` : `dans ${away(p.board!.time, now)}`,
+      lead: `Votre bus passe à ${name(p.board)}`, main: p.board!.time - now >= 3600 ? `à ${clock(p.board!.time)}` : p.board!.time - now < 60 ? "maintenant" : `dans ${away(p.board!.time, now)}`,
       more: !p.started ? "Il n'est pas encore parti." : p.left === 1 ? "C'est son prochain arrêt." : `Il est à ${stops(p.left)} de vous.`,
     };
     case "next": return { lead: "Descendez au prochain arrêt", main: name(p.alight), more: `dans ${away(p.alight!.time, now)}` };
@@ -54,6 +54,7 @@ function RideView({ rides }: { rides: RideRef[] }) {
   const live = useRealtime(now);
   const { follow, stop } = useFollowed();
   const network = net.data;
+  const [view, setView] = useState<"stops" | "map">("stops");
 
   const ride = useMemo(() => network && planner.data && findRide(network, planner.data, ref, now, live.rt),
     // L'heure ne sert qu'à dater le direct : inutile de tout relire toutes les 5 s.
@@ -103,7 +104,27 @@ function RideView({ rides }: { rides: RideRef[] }) {
     if (chosen) scrollTo(0, 0);
   };
 
-  const map = active && <MapView network={network} live={live} now={now} lines={lines} stops={places} keep={keep} show={(b) => b.trip === ref.trip} follow={ref.trip} />;
+  const map = <div className="alone"><MapView network={network} live={live} now={now} lines={lines} stops={places} keep={keep} show={(b) => b.trip === ref.trip} follow={ref.trip} /></div>;
+  const list = (
+    <>
+      <h2>{p.alight ? "Prochains arrêts" : "Où descendez-vous ?"}</h2>
+      {!p.alight && <p className="muted">Touchez votre arrêt : l'app vous dira quand descendre.</p>}
+      <ol className="stops ride-stops" style={{ "--line": network.lines[ride.line].color } as CSSProperties}>
+        {shown.map((c) => {
+          const mine = c.seq === p.alight?.seq;
+          const boarding = c.seq === p.board?.seq;
+          return (
+            <li key={c.seq} className={mine ? "mine" : c.skipped ? "is-off" : undefined}>
+              <button disabled={boarding || c.skipped} aria-pressed={mine} onClick={() => choose(c.seq)}>
+                <strong>{network.stops[c.stop].name}</strong>
+                <small>{c.skipped ? "Non desservi" : boarding ? "Montée" : mine ? "Descente" : clock(c.time)}</small>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
   const quit = () => { stop(); router.push("/"); };
 
   return (
@@ -130,30 +151,14 @@ function RideView({ rides }: { rides: RideRef[] }) {
         </Link>
       )}
       {p.alight?.skipped && active && <Notice>Votre arrêt n'est pas desservi par ce bus. Choisissez-en un autre ci-dessous.</Notice>}
-      {p.alight && map}
       {active && shown.length > 0 && (
         <section>
-          <h2>{p.alight ? "Prochains arrêts" : "Où descendez-vous ?"}</h2>
-          {!p.alight && <p className="muted">Touchez votre arrêt : l'app vous dira quand descendre.</p>}
-          <ol className="stops ride-stops" style={{ "--line": network.lines[ride.line].color } as CSSProperties}>
-            {shown.map((c) => {
-              const mine = c.seq === p.alight?.seq;
-              const boarding = c.seq === p.board?.seq;
-              return (
-                <li key={c.seq} className={mine ? "mine" : c.skipped ? "is-off" : undefined}>
-                  <button disabled={boarding || c.skipped} aria-pressed={mine} onClick={() => choose(c.seq)}>
-                    <strong>{network.stops[c.stop].name}</strong>
-                    <small>{c.skipped ? "Non desservi" : boarding ? "Montée" : mine ? "Descente" : clock(c.time)}</small>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="muted">{p.alight && "Touchez un arrêt pour changer de descente. "}Gardez l'app ouverte : l'écran reste allumé. Position estimée d'après les horaires{ride.live ? " en direct" : ""}, regardez aussi dehors.</p>
+          <Views label="Affichage" value={view} pick={setView} options={{ stops: "Arrêts", map: "Carte" }} />
+          {view === "map" ? map : list}
+          <p className="muted">{p.alight && view === "stops" && "Touchez un arrêt pour changer de descente. "}Gardez l'app ouverte : l'écran reste allumé. Position estimée d'après les horaires{ride.live ? " en direct" : ""}, regardez aussi dehors.</p>
         </section>
       )}
       {p.phase === "canceled" && p.board && <Link className="button more" href={stopLink(network.stops[p.board.stop].slug)}>Autres bus à {network.stops[p.board.stop].name}</Link>}
-      {!p.alight && map}
       {!active && <button className="button more" onClick={quit}>Fermer</button>}
     </>
   );

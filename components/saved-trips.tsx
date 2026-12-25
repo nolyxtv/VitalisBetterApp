@@ -17,7 +17,7 @@ function Saved({ from, to, network, now, live }: { from: string; to: string; net
   if (!names[0] || !names[1]) return null;
   return (
     <Link className="card saved" href={tripLink({ de: from, vers: to })}>
-      <h3>{names[1]}<small>Depuis {from === HERE ? "ma position" : names[0]}</small></h3>
+      <h2>{names[1]}<small>Depuis {from === HERE ? "ma position" : names[0]}</small></h2>
       {!a || !b ? <p className="muted">Voir les trajets depuis votre position</p>
         : error ? <p className="muted">Trajets indisponibles hors ligne.</p>
         : !list ? <Loading />
@@ -31,10 +31,8 @@ export function SavedTrips({ network, now }: { network: Network; now: number }) 
   const { list } = useFavorites("trajets");
   const pairs = list.map((k) => k.split(">")).filter((p) => p.length === 2);
   const live = useRealtime(now, undefined, pairs.some((p) => !p.includes(HERE)));
-  if (!pairs.length) return null;
   return (
     <section>
-      <h2>Mes trajets</h2>
       {pairs.map(([from, to]) => <Saved key={from + to} {...{ from, to, network, now, live }} />)}
     </section>
   );

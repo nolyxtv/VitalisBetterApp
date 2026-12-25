@@ -182,6 +182,15 @@ export const StopLink = ({ stop, note }: { stop: Stop; note?: string }) => (
   </Link>
 );
 
+/** Coupe une page longue en vues : une seule à l'écran. */
+export function Views<T extends string>({ label, value, options, pick }: { label: string; value: T; options: Record<T, string>; pick: (view: T) => void }) {
+  return (
+    <div className="switch" role="group" aria-label={label}>
+      {(Object.keys(options) as T[]).map((v) => <button key={v} aria-pressed={v === value} onClick={() => pick(v)}>{options[v]}</button>)}
+    </div>
+  );
+}
+
 export const Star = ({ on, label, toggle }: { on: boolean; label: string; toggle: () => void }) => (
   <button className="star" aria-pressed={on} aria-label={label} onClick={toggle}>
     <svg viewBox="0 0 24 24" width="28" height="28" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">

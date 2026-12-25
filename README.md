@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/accueil.png" width="32%" alt="Accueil : Maison, Travail et les prochains bus des arrêts favoris">
+  <img src="docs/favoris.png" width="32%" alt="Favoris : les prochains bus des arrêts enregistrés">
   <img src="docs/arret.png" width="32%" alt="Page d'un arrêt : le prochain bus, le bouton pour le suivre et les autres bus">
   <img src="docs/trajet.png" width="32%" alt="Détail d'un trajet : marche, bus, arrêt de descente">
   <img src="docs/suivi.png" width="32%" alt="Suivi d'un bus : dans combien de temps il passe, puis où descendre">
@@ -46,7 +46,7 @@ Indiquez l'heure à laquelle vous devez être sur place : l'app vous dit quand p
 Les arrêts, les bus en route et votre position qui avance avec vous. De loin, seuls les arrêts principaux s'affichent ; touchez un bus pour ne voir que son trajet. La position des bus est estimée d'après leurs horaires en direct.
 
 ### ⭐ Vos favoris, même hors ligne
-Vos arrêts et vos trajets sur l'accueil. Sans réseau, les derniers horaires consultés restent disponibles.
+Vos arrêts et vos trajets réunis dans un onglet, avec leurs prochains bus. Sans réseau, les derniers horaires consultés restent disponibles.
 
 ## Installer
 

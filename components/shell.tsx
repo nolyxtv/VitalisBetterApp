@@ -12,9 +12,11 @@ const icon = (d: string) => (
   </svg>
 );
 const tabs = [
-  { href: "/", also: ["/arret", "/lignes", "/ligne", "/bus"], label: "Accueil", icon: icon("M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6") },
+  { href: "/", also: ["/arret", "/bus"], label: "Accueil", icon: icon("M4 11l8-7 8 7M6 9.500V20h12V9.500M10 20v-6h4v6") },
+  { href: "/favoris", label: "Favoris", icon: icon("m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z") },
   { href: "/itineraire", label: "Itinéraire", icon: icon("M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z") },
   { href: "/carte", label: "Carte", icon: icon("M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7zM9 4v13M15 7v13") },
+  { href: "/lignes", also: ["/ligne"], label: "Lignes", icon: icon("M9 6h12M9 12h12M9 18h12M4 6v.01M4 12v.01M4 18v.01") },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {

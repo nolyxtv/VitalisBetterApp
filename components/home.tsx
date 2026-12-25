@@ -2,34 +2,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { useNetwork, useStopTimes } from "@/lib/hooks/data";
+import { useNetwork } from "@/lib/hooks/data";
 import { useAnchors, useFavorites, usePosition } from "@/lib/hooks/device";
-import { useNow, useRealtime, type Live } from "@/lib/hooks/live";
+import { useNow } from "@/lib/hooks/live";
 import { searchLines } from "@/lib/lines";
 import { HERE, lineLink, stopLink, tripLink } from "@/lib/links";
 import { searchSpots, spots } from "@/lib/places";
 import { walkTime } from "@/lib/planner";
-import { departures, distance, groupDepartures, normalize } from "@/lib/schedule";
+import { distance, normalize } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
-import type { Network, Stop } from "@/lib/types";
+import type { Network } from "@/lib/types";
 import { Anchors } from "./anchors";
 import { FollowedRide } from "./ride";
-import { SavedTrips } from "./saved-trips";
-import { Banner, Expired, Failed, GroupRow, LineRow, LiveDown, Loading, Notice, StopLink } from "./ui";
-
-function Favorite({ stop, network, now, live }: { stop: Stop; network: Network; now: number; live: Live }) {
-  const times = useStopTimes(stop.slug);
-  const groups = useMemo(() => times.data && groupDepartures(departures(network, times.data, now, live.rt)).slice(0, 3), [network, times.data, now, live.rt]);
-  return (
-    <Link className="card favorite" href={stopLink(stop.slug)}>
-      <h3>{stop.name}</h3>
-      {times.error ? <p className="muted">Horaires indisponibles hors ligne.</p>
-        : !groups ? <Loading />
-        : groups.length ? groups.map((g) => <div className="departure-row" key={g.key}><GroupRow group={g} network={network} now={now} /></div>)
-        : <p className="muted">Aucun passage dans les 24 heures.</p>}
-    </Link>
-  );
-}
+import { Banner, Expired, Failed, LineRow, Loading, Notice, StopLink } from "./ui";
 
 const away = (meters: number) => {
   const minutes = Math.max(1, Math.round(walkTime(meters) / 60));
@@ -71,7 +56,6 @@ export function Home() {
   const [query, setQuery] = useState("");
   const network = net.data;
   const favorites = useMemo(() => list.flatMap((slug) => network?.stops.find((s) => s.slug === slug) ?? []), [list, network]);
-  const live = useRealtime(now, favorites.flatMap((s) => s.ids));
   const router = useRouter();
   const stops = useMemo(() => (network ? searchStops(network.stops, query) : []), [network, query]);
   const lines = useMemo(() => (network ? searchLines(network.lines, query).slice(0, 4) : []), [network, query]);
@@ -138,18 +122,8 @@ export function Home() {
         <>
           <FollowedRide network={network} now={now} />
           {anchored && <Anchors network={network} favorites={favorites} />}
-          {favorites.length > 0 && (
-            <section>
-              <h2>Mes arrêts</h2>
-              <LiveDown live={live} />
-              {favorites.map((s) => <Favorite key={s.slug} stop={s} network={network} now={now} live={live} />)}
-            </section>
-          )}
-          <SavedTrips network={network} now={now} />
           <Nearby network={network} />
-          {!favorites.length && <p className="muted">Sur la page d'un arrêt, touchez l'étoile : ses prochains bus s'afficheront ici.</p>}
           {!anchored && <Anchors network={network} favorites={favorites} />}
-          <div className="list"><Link className="row more" href="/lignes"><span className="name">Toutes les lignes</span></Link></div>
         </>
       )}
     </>
