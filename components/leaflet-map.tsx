@@ -18,7 +18,7 @@ type MapProps = {
   live: Live;
   now: number;
   /** Tracés à dessiner et à cadrer. */
-  lines?: { points: Point[]; color: string }[];
+  lines?: { points: Point[]; color: string; walk?: boolean }[];
   /** Arrêts à montrer ; tous par défaut. */
   stops?: number[];
   show?: (bus: Bus) => boolean;
@@ -120,16 +120,16 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const m = map.current!;
     const layer = L.layerGroup().addTo(m);
     const drawn = lines?.filter((l) => l.points.length > 1) ?? [];
-    for (const l of drawn) L.polyline(l.points, { color: "#04262c", weight: 9, opacity: 0.55, interactive: false }).addTo(layer);
-    for (const l of drawn) L.polyline(l.points, { color: l.color, weight: 5, interactive: false }).addTo(layer);
+    for (const l of drawn) if (!l.walk) L.polyline(l.points, { color: "#04262c", weight: 9, opacity: 0.55, interactive: false }).addTo(layer);
+    for (const l of drawn) L.polyline(l.points, { color: l.color, weight: 5, dashArray: l.walk ? "1 9" : undefined, interactive: false }).addTo(layer);
+    // Départ et arrivée à pied : à l'écart des boutons de la carte.
+    const walks = !!goal || drawn.some((l) => l.walk);
     const at: Point[] = goal ? [[goal.lat, goal.lon]] : [];
     if (goal) {
-      const end = drawn.at(-1)?.points.at(-1);
-      if (end) L.polyline([end, ...at], { color: "#04262c", weight: 4, dashArray: "1 8", interactive: false }).addTo(layer);
       L.circleMarker(at[0], { radius: 9, color: "#fff", weight: 3, fillColor: "#04262c", fillOpacity: 1 }).bindTooltip(escape(goal.name)).addTo(layer);
     }
     if (drawn.length) {
-      m.fitBounds(L.latLngBounds([...drawn.flatMap((l) => l.points), ...at]), { paddingTopLeft: [24, 32], paddingBottomRight: goal ? [72, 40] : [24, 32], animate: framed.current });
+      m.fitBounds(L.latLngBounds([...drawn.flatMap((l) => l.points), ...at]), { paddingTopLeft: walks ? [56, 32] : [24, 32], paddingBottomRight: walks ? [72, 40] : [24, 32], animate: framed.current });
       framed.current = true;
     }
     return () => { layer.remove(); };

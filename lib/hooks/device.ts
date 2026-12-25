@@ -29,6 +29,25 @@ export function useFavorites(key: "favoris" | "trajets" = "favoris") {
   return { list, toggle };
 }
 
+/** Lieux personnels, gardés sur l'appareil. */
+export const anchorNames = { maison: "Maison", travail: "Travail" };
+export type AnchorKey = keyof typeof anchorNames;
+
+export function useAnchors() {
+  const raw = useSyncExternalStore(subscribe, () => readRaw("reperes"), () => "[]");
+  const anchors = useMemo<Partial<Record<AnchorKey, string>>>(() => {
+    try {
+      const v = JSON.parse(raw) ?? {};
+      return Object.fromEntries(Object.keys(anchorNames).filter((k) => typeof v[k] === "string").map((k) => [k, v[k]]));
+    } catch { return {}; }
+  }, [raw]);
+  const set = (key: AnchorKey, slug?: string) => {
+    try { localStorage.setItem("reperes", JSON.stringify({ ...anchors, [key]: slug })); } catch { /* stockage refusé par le navigateur */ }
+    listeners.forEach((f) => f());
+  };
+  return { anchors, set };
+}
+
 export type Position = { lat: number; lon: number };
 /** Position avec sa marge d'erreur en mètres. */
 export type Fix = Position & { accuracy: number };

@@ -8,6 +8,7 @@ import { createPlanner, type BusLeg } from "../lib/planner";
 import { buses } from "../lib/positions";
 import { emptyRealtime } from "../lib/realtime";
 import type { Realtime, TripUpdate } from "../lib/types";
+import { readWalk, walkKey } from "../lib/walk";
 
 const files: Record<string, string> = {
   "routes.txt": "route_id,route_short_name,route_long_name\nX,1,Est\nY,2,Nord\nZ,S1,Scolaire S1\n",
@@ -96,4 +97,28 @@ test("recherche de ligne : numéro exact, début de numéro, nom, scolaires en d
   assert.deepEqual(find("futuro"), ["1E", "1"]);
   assert.deepEqual(find("miletrie"), ["1"]);
   assert.deepEqual(find(""), []);
+});
+
+test("arriver avant une heure : le dernier départ possible d'abord", () => {
+  const arrive = (from: string, to: string, by: string) => createPlanner(network, planner, at("06:00"))(stop(from), stop(to), 5, at(by));
+  assert.deepEqual(arrive("Alpha", "Beta", "08:45").map(trips), [["x2"], ["x1"]]);
+  assert.deepEqual(arrive("Alpha", "Beta", "08:40").map(trips), [["x2"], ["x1"]]);
+  assert.deepEqual(arrive("Alpha", "Beta", "08:39").map(trips), [["x1"]]);
+  assert.deepEqual(arrive("Alpha", "Delta", "09:00").map(trips), [["x1", "à pied", "y1"]]);
+  assert.deepEqual(arrive("Alpha", "Beta", "08:05"), []);
+  assert.deepEqual(createPlanner(network, planner, at("09:00"))(stop("Alpha"), stop("Beta"), 5, at("08:45")), []);
+});
+
+test("un vrai chemin plus long fait manquer la correspondance", () => {
+  // Beta → Beta bis : 13 min au lieu de 4, y1 part trop tôt.
+  const found = createPlanner(network, planner, at("07:50"), undefined, (a, b) => (Math.abs(a.lat - b.lat) < 0.01 ? 780 : undefined))(stop("Alpha"), stop("Delta"));
+  assert.deepEqual(found.map(trips), [["x2", "à pied", "y2"]]);
+  assert.equal(found[0].legs[1].arr - found[0].legs[1].dep, 780);
+});
+
+test("chemin à pied : même clé dans les deux sens, réponse incomplète ignorée", () => {
+  const [a, b] = [{ lat: 46.5, lon: 0.3 }, { lat: 46.6, lon: 0.4 }];
+  assert.equal(walkKey(a, b), walkKey(b, a));
+  assert.deepEqual(readWalk({ distance: 125, geometry: { coordinates: [[0.3, 46.5], [0.4, 46.6]] } }), { seconds: 100, points: [[46.5, 0.3], [46.6, 0.4]] });
+  assert.equal(readWalk({ distance: 125 }), undefined);
 });

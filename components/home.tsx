@@ -11,6 +11,7 @@ import { walkTime } from "@/lib/planner";
 import { departures, distance, groupDepartures } from "@/lib/schedule";
 import { searchStops } from "@/lib/search";
 import type { Network, Stop } from "@/lib/types";
+import { Anchors } from "./anchors";
 import { SavedTrips } from "./saved-trips";
 import { Banner, Expired, Failed, GroupRow, LineRow, LiveDown, Loading, Notice, StopLink } from "./ui";
 
@@ -112,6 +113,7 @@ export function Home() {
       )}
       {network && !query.trim() && (
         <>
+          <Anchors network={network} favorites={favorites} />
           {favorites.length > 0 && (
             <section>
               <h2>Mes arrêts</h2>

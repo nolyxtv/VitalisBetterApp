@@ -41,8 +41,15 @@ function liveTimes(times: number[], seqs: number[], update: TripUpdate): number[
   });
 }
 
+type At = { lat: number; lon: number };
+/** Vraie durée de marche entre deux points, si elle est connue. */
+export type Walked = (a: At, b: At) => number | undefined;
+/** Départs examinés avant le dernier possible, pour une heure d'arrivée. */
+const EARLIER = 5400;
+
 /** Prépare le réseau pour des recherches à partir de `time` (algorithme RAPTOR). */
-export function createPlanner(network: Network, planner: Planner, time: number, rt?: Realtime) {
+export function createPlanner(network: Network, planner: Planner, time: number, rt?: Realtime, walked?: Walked) {
+  const walking = (a: At, b: At) => walked?.(a, b) ?? walkTime(distance(a, b));
   const groupOf = new Map(network.stops.flatMap((s, i) => s.ids.map((id) => [id, i] as const)));
   const quayGroup = planner.quays.map((id) => groupOf.get(id)!);
   const patterns: { p: Pattern; stops: number[]; courses: Course[] }[] = [];
@@ -77,7 +84,7 @@ export function createPlanner(network: Network, planner: Planner, time: number, 
   const around = (at: { lat: number; lon: number }, limit: number): Access =>
     new Map(used.flatMap((i) => {
       const d = distance(at, network.stops[i]);
-      return d <= limit ? [[i, walkTime(d)] as const] : [];
+      return d <= limit ? [[i, walking(at, network.stops[i])] as const] : [];
     }));
   const cache = new Map<number, Access>();
   const neighbours = (stop: number) => {
@@ -177,23 +184,41 @@ export function createPlanner(network: Network, planner: Planner, time: number, 
     return found;
   }
 
-  /** Prochains trajets, sans ceux qu'un autre égale ou bat sur le départ, l'arrivée et le nombre de bus. */
-  return function plan(origin: Place, target: Place, count = 5): Journey[] {
+  /** Prochains trajets, ou derniers trajets arrivant avant `by`, sans ceux qu'un autre égale ou bat sur le départ, l'arrivée et le nombre de bus. */
+  return function plan(origin: Place, target: Place, count = 5, by?: number): Journey[] {
+    // De vraies durées de marche ont pu arriver depuis la dernière recherche.
+    cache.clear();
     const [from, to] = [access(origin), access(target)];
     const place = (p: Place) => ("stop" in p ? network.stops[p.stop] : p);
-    const onFoot = walkTime(distance(place(origin), place(target)));
+    const onFoot = walking(place(origin), place(target));
     const rides = (j: Journey) => j.legs.filter((l) => l.kind === "bus").length;
     const beats = (a: Journey, b: Journey) =>
       rides(a) <= rides(b) && Math.max(0, b.dep - a.dep) + Math.max(0, a.arr - b.arr) <= WORTH * (rides(b) - rides(a));
     let kept: Journey[] = [];
     let t = time;
-    for (let i = 0; i < 12 && kept.length < count; i++) {
-      const found = search(from, to, origin, target, t);
+    let latest = Infinity;
+    if (by !== undefined) {
+      const inTime = (start: number) => search(from, to, origin, target, start).some((j) => j.arr <= by);
+      if (time >= by || !inTime(time)) return [];
+      // Partir plus tard ne fait jamais arriver plus tôt : le dernier départ possible se trouve par dichotomie.
+      let end = by;
+      latest = time;
+      while (end - latest > 30) {
+        const middle = (latest + end) / 2;
+        if (inTime(middle)) latest = middle; else end = middle;
+      }
+      t = Math.max(time, latest - EARLIER);
+    }
+    const enough = () => by === undefined && kept.length >= count;
+    for (let i = 0; i < (by === undefined ? 12 : 40) && !enough() && t <= latest + 30; i++) {
+      const found = search(from, to, origin, target, t).filter((j) => by === undefined || j.arr <= by);
       if (!found.length) break;
       t = Math.min(...found.map((j) => j.dep)) + 1;
       kept = [...kept, ...found.filter((j) => j.arr - j.dep < onFoot)];
       kept = kept.filter((j, n) => !kept.some((o, m) => m !== n && beats(o, j) && !(beats(j, o) && n < m)));
     }
-    return kept.sort((a, b) => a.dep - b.dep || a.arr - b.arr).slice(0, count);
+    kept.sort((a, b) => a.dep - b.dep || a.arr - b.arr);
+    // Pour une heure d'arrivée, le départ le plus tardif d'abord.
+    return by === undefined ? kept.slice(0, count) : kept.reverse().slice(0, count);
   };
 }

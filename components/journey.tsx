@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { Address } from "@/lib/address";
+import { walkEnds } from "@/lib/hooks/journeys";
+import type { Point } from "@/lib/geo";
+import { walkOf } from "@/lib/walk";
 import { usePaths } from "@/lib/hooks/data";
 import type { Live } from "@/lib/hooks/live";
 import { stopLink } from "@/lib/links";
@@ -37,7 +40,10 @@ export function JourneySummary({ j, network, now, planned }: { j: Journey; netwo
   );
 }
 
-function Details({ j, network, live, now, target, goal }: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address }) {
+/** Départ et arrivée du trajet. */
+type Ends = [{ lat: number; lon: number }, { lat: number; lon: number }];
+
+function Details({ j, network, live, now, target, goal, ends }: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address; ends: Ends }) {
   const paths = usePaths();
   // Durée entre les deux heures affichées, sans les secondes, pour que le compte tombe juste.
   const shown = (Math.floor(j.arr / 60) - Math.floor(j.dep / 60)) * 60;
@@ -45,11 +51,15 @@ function Details({ j, network, live, now, target, goal }: { j: Journey; network:
   const rides = useMemo(() => j.legs.filter((l): l is BusLeg => l.kind === "bus"), [j]);
   const map = useMemo(
     () => ({
-      lines: rides.map((l) => ({ points: route(network, paths ?? {}, l.quays), color: network.lines[l.line].color })),
+      lines: j.legs.map((l) => {
+        if (l.kind === "bus") return { points: route(network, paths ?? {}, l.quays), color: network.lines[l.line].color };
+        const [a, b] = walkEnds(network, l, ends);
+        return { points: walkOf(a, b)?.points ?? [[a.lat, a.lon], [b.lat, b.lon]] as Point[], color: "#04262c", walk: true };
+      }),
       stops: rides.flatMap((l) => [l.from, l.to]),
       trips: new Set(rides.map((l) => l.trip)),
     }),
-    [rides, network, paths],
+    [j, rides, network, paths, ends],
   );
   return (
     <div className="trip-details">
@@ -83,7 +93,7 @@ function Details({ j, network, live, now, target, goal }: { j: Journey; network:
   );
 }
 
-export function JourneyCard(props: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address; planned?: boolean }) {
+export function JourneyCard(props: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address; ends: Ends; planned?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="trip fold" onToggle={(e) => setOpen(e.currentTarget.open)}>

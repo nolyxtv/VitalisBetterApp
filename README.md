@@ -21,10 +21,11 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/realtime.ts`, `app/api/realtime` : lisent le flux GTFS-RT. Le serveur le demande au plus une fois toutes les 25 s, les pages toutes les 30 s. Un flux figé depuis plus de 3 min compte comme en panne : l'app revient aux horaires théoriques et le dit.
 - `lib/paths.ts` : découpe les tracés du GTFS entre arrêts (`paths.json`).
 - `lib/positions.ts` : position des bus sur la carte, **estimée** le long de ces tracés d'après leurs heures en direct aux arrêts.
-- `lib/planner.ts` : itinéraires avec correspondances (algorithme RAPTOR), calculés sur l'appareil à partir de `planner.json`, direct compris. Trois bus au plus, circuits scolaires exclus, marche estimée à vol d'oiseau + 30 %.
+- `lib/planner.ts` : itinéraires avec correspondances (algorithme RAPTOR), calculés sur l'appareil à partir de `planner.json`, direct compris. Trois bus au plus, circuits scolaires exclus, heure de départ ou d'arrivée. Marche estimée à vol d'oiseau + 30 %, puis reprise avec les vrais chemins.
+- `lib/walk.ts` : chemins à pied par les rues, demandés par le navigateur au service piéton de l'IGN (`data.geopf.fr`). Sans réponse, l'estimation reste.
 - `lib/places.ts` : lieux connus proposés dans l'itinéraire (gare, Futuroscope, CHU…), chacun relié à un arrêt. Un lieu dont l'arrêt disparaît des horaires n'est plus proposé.
 - `lib/address.ts` : recherche d'adresses de l'itinéraire, demandée par le navigateur au géocodage public de l'IGN (`data.geopf.fr`, sans clé), limitée à 40 km autour de Poitiers.
-- `lib/hooks/` : chargement des fichiers (`data.ts`), heure et direct (`live.ts`), favoris et position (`device.ts`), trajets (`journeys.ts`).
+- `lib/hooks/` : chargement des fichiers (`data.ts`), heure et direct (`live.ts`), favoris, Maison et Travail, position (`device.ts`), trajets (`journeys.ts`).
 - `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 - `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.
 

@@ -115,6 +115,8 @@ main > :first-child:not(.banner, .map-box, .sr) { margin-top: 1.5rem; }
   .wait b, .sign .wait b { font-size: 1.5rem; }
   .wait { font-size: .9375rem; }
   .fold > summary::after { right: .8rem; }
+  .switch button { padding: 0 .3rem; font-size: .9375rem; white-space: nowrap; }
+  .form .when input { padding-inline: .5rem; font-size: .9375rem; }
 }
 
 /* ---- Blocs à déplier ---- */
@@ -185,10 +187,21 @@ input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .picker li[aria-selected="true"], .picker li[role]:hover { background: var(--soft); }
 .swap { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 3rem; height: 3rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--soft); color: var(--link); }
 .when { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-.when input { flex: 1 1 13rem; width: auto; }
-.switch { display: grid; grid-template-columns: 1fr 1fr; padding: .25rem; gap: .2rem; border-radius: 2rem; background: var(--bg); }
-.switch button { border: 0; border-radius: 2rem; background: none; min-height: 2.5rem; padding: 0 1rem; font-weight: 700; color: var(--muted); }
+.when input { flex: 1 1 100%; min-width: 0; }
+.switch { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, auto); padding: .25rem; gap: .2rem; border-radius: 2rem; background: var(--bg); }
+.switch button { border: 0; border-radius: 2rem; background: none; min-height: 2.5rem; padding: 0 .5rem; font-weight: 700; color: var(--muted); }
 .switch button[aria-pressed="true"] { background: #00525e; color: #fff; }
+
+/* ---- Maison et Travail ---- */
+.anchors { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.anchor { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; min-height: 4.5rem; padding: .75rem 1rem; border: 0; border-radius: var(--radius); background: var(--surface); color: inherit; text-align: left; text-decoration: none; }
+.anchor:hover { background: var(--soft); }
+.anchor svg { color: var(--link); }
+.anchor strong, .anchor small { display: block; line-height: 1.3; }
+.anchor small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anchor.empty { background: none; box-shadow: inset 0 0 0 1.5px var(--rule); }
+.anchor-edit { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: start; }
+.anchor-edit .button { margin-top: 1.75rem; }
 
 /* ---- Trajets ---- */
 .trip summary, .trip-row { display: grid; grid-template-columns: 1fr auto; gap: .6rem .75rem; }
