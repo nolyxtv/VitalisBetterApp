@@ -1,8 +1,72 @@
-# Vitaapp
+<p align="center">
+  <img src="docs/banniere.png" width="100%" alt="Vitaapp : les bus de Poitiers, simplement et en direct">
+</p>
 
-Web app **non officielle** pour voir les prochains bus de Grand Poitiers (réseau Vitalis), en direct. Next.js, installable en PWA.
+<h1 align="center">Vitaapp</h1>
 
-## Démarrer
+<p align="center">
+  <strong>Les bus de Grand Poitiers, simplement et en direct.</strong><br>
+  Gratuit · Sans compte · Sans publicité · Android, iPhone et ordinateur
+</p>
+
+<p align="center">
+  <img src="docs/accueil.png" width="19%" alt="Accueil : Maison, Travail et les prochains bus des arrêts favoris">
+  <img src="docs/arret.png" width="19%" alt="Page d'un arrêt : une ligne par bus, avec son temps d'attente">
+  <img src="docs/trajet.png" width="19%" alt="Détail d'un trajet : marche, bus, arrêt de descente">
+  <img src="docs/lieux.png" width="19%" alt="Itinéraire : lieux connus avec leur nom d'arrêt">
+  <img src="docs/adresse.png" width="19%" alt="Itinéraire : suggestions d'adresses pendant la frappe">
+</p>
+
+## À propos de l'app
+
+Votre bus arrive dans combien de temps ? Vitaapp répond tout de suite, sans tableau d'horaires à déchiffrer.
+Vous ne connaissez pas Poitiers ? Tapez une adresse ou choisissez « Gare de Poitiers » ou « Parc du Futuroscope » : l'app vous dit où monter, où descendre et quand partir.
+
+### 🚌 Vos bus en direct
+Une ligne par bus, avec son temps d'attente. Touchez-la pour voir les heures suivantes et les retards.
+
+### 🏠 Maison et Travail
+Un seul bouton pour rentrer chez vous ou aller travailler, depuis l'endroit où vous êtes.
+
+### 📍 Des trajets sans connaître les arrêts
+Partez d'une adresse, d'un lieu connu, d'un arrêt ou de votre position. La marche suit les vraies rues.
+
+### ⏰ Arrivez à l'heure
+Indiquez l'heure à laquelle vous devez être sur place : l'app vous dit quand partir.
+
+### 🗺️ La carte du réseau
+Les arrêts, les bus en route et votre position qui avance avec vous. La position des bus est estimée d'après leurs horaires en direct.
+
+### ⭐ Vos favoris, même hors ligne
+Vos arrêts et vos trajets sur l'accueil. Sans réseau, les derniers horaires consultés restent disponibles.
+
+## Installer
+
+Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applications. Ouvrez l'app, puis :
+
+| Appareil | Comment faire |
+|---|---|
+| **Android** (Chrome) | Menu ⋮ → **Installer l'application** ou **Ajouter à l'écran d'accueil** |
+| **iPhone** (Safari) | Partager → **Sur l'écran d'accueil** → Ajouter |
+| **Ordinateur** (Chrome, Edge) | Icône d'installation dans la barre d'adresse |
+
+## Sécurité des données
+
+- **Aucun compte, aucune publicité, aucun traceur.**
+- Vos favoris, Maison et Travail restent sur votre appareil.
+- Pour un itinéraire, le texte tapé, le départ et l'arrivée (votre position comprise, à une dizaine de mètres près) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.
+- Le fond de carte vient d'OpenStreetMap, qui reçoit la zone affichée.
+
+## Bon à savoir
+
+Vitaapp est une app **non officielle**, sans lien avec Vitalis ni Grand Poitiers. Les horaires sont donnés à titre indicatif.
+Vitalis ne publie pas ses perturbations dans ses données ouvertes : pour les travaux et les déviations, consultez [vitalis-poitiers.fr](https://www.vitalis-poitiers.fr/).
+
+---
+
+## Pour les développeurs
+
+Next.js, React et Leaflet. Node 22 ou plus.
 
 ```sh
 npm install
@@ -14,7 +78,8 @@ Autres commandes : `npm test`, `npm run typecheck`, `npm run build`, `npm start`
 
 Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` et le temps réel.
 
-## Fonctionnement
+<details>
+<summary><strong>Fonctionnement du code</strong></summary>
 
 - `lib/gtfs.ts`, `lib/data.ts` : convertissent le GTFS en JSON statiques (`network.json`, un fichier par arrêt, un par ligne). Un GTFS vide, périmé ou pas encore valable est refusé et les données en place restent.
 - `lib/schedule.ts` : prochains passages à l'heure de Paris, courses après minuit, retards.
@@ -28,6 +93,8 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/hooks/` : chargement des fichiers (`data.ts`), heure et direct (`live.ts`), favoris, Maison et Travail, position (`device.ts`), trajets (`journeys.ts`).
 - `public/sw.js` : interface et derniers horaires consultés hors ligne. Le temps réel n'est jamais mis en cache.
 - `.github/workflows/horaires.yml` : met à jour les horaires chaque nuit. GitHub ne lance les tâches planifiées que depuis la branche par défaut.
+
+</details>
 
 ## Données
 
