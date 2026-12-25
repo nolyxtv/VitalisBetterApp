@@ -202,31 +202,32 @@ export function usePosition(follow = false) {
   return { ...state, locate };
 }
 
-/** Position déjà autorisée : inutile de demander un geste de plus. Refusée : on ne garde rien. */
-function useGranted(locate: () => void, denied: () => void) {
+/** Position déjà autorisée : inutile de demander un geste de plus. Refusée : on ne garde rien. Avec `ask`, elle est demandée d'office. */
+function useGranted(locate: () => void, denied: () => void, ask = false) {
   const refuse = useRef(denied);
   refuse.current = denied;
   useEffect(() => {
     let alive = true;
+    if (ask) locate();
     navigator.permissions?.query({ name: "geolocation" }).then((p) => {
       if (!alive) return;
-      if (p.state === "granted") locate();
+      if (p.state === "granted" && !ask) locate();
       if (p.state === "denied") { forgetSpots(); refuse.current(); }
     }, () => {});
     return () => { alive = false; };
-  }, [locate]);
+  }, [locate, ask]);
 }
 
 /**
- * Position pour une carte. `last` : dernier point connu, gardé sur l'appareil, à montrer en attendant `here`.
+ * Position pour une carte, cherchée dès l'arrivée avec `ask`. `last` : dernier point connu, gardé sur l'appareil, à montrer en attendant `here`.
  * À n'utiliser que côté navigateur.
  */
-export function useMapPosition() {
+export function useMapPosition(ask: boolean) {
   const position = usePosition(true);
   const { here, locate } = position;
   const [last, setLast] = useState(() => readSpot("position"));
   useEffect(() => { if (here) setLast(here); }, [here]);
-  useGranted(locate, () => setLast(undefined));
+  useGranted(locate, () => setLast(undefined), ask);
   return { ...position, last };
 }
 

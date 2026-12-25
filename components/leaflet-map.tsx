@@ -60,11 +60,11 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const go = useRef(router.push);
   go.current = router.push;
   const paths = usePaths();
-  const position = useMapPosition();
-  /** Position demandée par un toucher : sinon, ni erreur ni mouvement de la carte. */
+  const position = useMapPosition(!lines);
+  /** Position demandée par un toucher : sinon, pas d'erreur, et la carte ne quitte pas le secteur. */
   const [asked, setAsked] = useState(false);
   /** Faux tant que la carte doit encore se centrer sur la position demandée. */
-  const centred = useRef(true);
+  const centred = useRef(!!lines || !!focus);
   const [selected, setSelected] = useState<string>();
   // Bus touché : son trajet, et ses seuls arrêts.
   const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
@@ -109,6 +109,8 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     };
     m.on("zoomstart", still).on("zoomend", move);
     m.on("click", () => setSelected(undefined));
+    // Une bulle ouverte en attendant le GPS : la carte reste dessus.
+    m.on("popupopen", () => { centred.current = true; });
     m.on("dragstart", () => { centred.current = true; setLoose(true); });
     // Leaflet arrête les clics faits dans une bulle : on les prend avant lui.
     m.getContainer().addEventListener("click", (e) => {
@@ -289,9 +291,9 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     if (spot === position.here) {
       L.circleMarker(at, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).bindTooltip("Vous êtes ici").addTo(layer);
       // Ensuite le point avance seul : la carte reste où on l'a mise.
-      if (!centred.current) m.setView(at, Math.max(m.getZoom(), 16));
+      if (!centred.current && (asked || inArea(spot))) m.setView(at, Math.max(m.getZoom(), 16));
       centred.current ||= spot.accuracy <= 50;
-    } else if (!centred.current) m.fitBounds(zone.getBounds());
+    } else if (!centred.current && asked) m.fitBounds(zone.getBounds());
     return () => { layer.remove(); };
   }, [spot, position.here]);
 
