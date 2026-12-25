@@ -173,14 +173,20 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     return () => { layer.remove(); };
   }, [trip, network, paths]);
 
+  const spot = position.here ?? position.rough;
   useEffect(() => {
-    if (!position.here) return;
+    if (!spot) return;
     const m = map.current!;
-    const at: Point = [position.here.lat, position.here.lon];
-    const dot = L.circleMarker(at, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).bindTooltip("Vous êtes ici").addTo(m);
-    m.setView(at, Math.max(m.getZoom(), 16));
-    return () => { dot.remove(); };
-  }, [position.here]);
+    const at: Point = [spot.lat, spot.lon];
+    // Le cercle montre la marge d'erreur ; trop vague, il remplace le point, qui mentirait.
+    const zone = L.circle(at, { radius: spot.accuracy, color: "#1a73e8", weight: 1, fillOpacity: 0.12, interactive: false });
+    const layer = L.layerGroup([zone]).addTo(m);
+    if (spot === position.here) {
+      L.circleMarker(at, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).bindTooltip("Vous êtes ici").addTo(layer);
+      m.setView(at, Math.max(m.getZoom(), 16));
+    } else m.fitBounds(zone.getBounds());
+    return () => { layer.remove(); };
+  }, [spot, position.here]);
 
   return (
     <div className="map-box">

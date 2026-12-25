@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 const listeners = new Set<() => void>();
 const subscribe = (f: () => void) => {
@@ -30,23 +30,54 @@ export function useFavorites(key: "favoris" | "trajets" = "favoris") {
 }
 
 export type Position = { lat: number; lon: number };
+/** Position avec sa marge d'erreur en mètres. */
+export type Fix = Position & { accuracy: number };
 
-/** Position de l'appareil, demandée seulement par `locate`. */
+/** Au-delà, la position désignerait de mauvais arrêts. */
+const USABLE = 500;
+/** En dessous, inutile de chercher mieux. */
+const PRECISE = 30;
+const PATIENCE = 20_000;
+
+const vague = (accuracy: number) =>
+  `Position trop vague (à ${accuracy < 1000 ? `${Math.round(accuracy / 100) * 100} m` : `${Math.round(accuracy / 1000)} km`} près). Activez le GPS et la position exacte pour votre navigateur dans les réglages de l'appareil.`;
+
+/**
+ * Position de l'appareil, demandée seulement par `locate`. La première mesure vient souvent du réseau,
+ * à des kilomètres près : on écoute le GPS se caler. `here` est assez précise pour choisir un arrêt, `rough` ne l'est pas.
+ */
 export function usePosition() {
-  const [state, setState] = useState<{ here?: Position; busy?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ here?: Fix; rough?: Fix; busy?: boolean; error?: string }>({});
+  const cancel = useRef(() => {});
+  useEffect(() => () => cancel.current(), []);
   const locate = useCallback(() => {
     if (!navigator.geolocation) return setState({ error: "Votre navigateur ne donne pas accès à la position." });
+    cancel.current();
     setState((s) => ({ here: s.here, busy: true }));
-    navigator.geolocation.getCurrentPosition(
-      (p) => setState({ here: { lat: p.coords.latitude, lon: p.coords.longitude } }),
-      (e) =>
-        setState({
-          error: e.code === 1
-            ? "Position refusée. Autorisez-la dans les réglages du navigateur."
-            : "Position introuvable. Réessayez dehors ou près d'une fenêtre.",
-        }),
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    let best: Fix | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { clearTimeout(timer); navigator.geolocation.clearWatch(watch); };
+    const finish = (error: string) => {
+      stop();
+      if (!best) setState({ error });
+      else if (best.accuracy > USABLE) setState({ rough: best, error: vague(best.accuracy) });
+    };
+    const watch = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        // Le délai court depuis la première mesure : la demande d'autorisation peut prendre du temps.
+        timer ??= setTimeout(() => finish(""), PATIENCE);
+        // Seul un vrai gain de précision déplace le point.
+        if (best && coords.accuracy > best.accuracy * 0.7) return;
+        best = { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy };
+        if (best.accuracy <= USABLE) setState({ here: best });
+        if (best.accuracy <= PRECISE) stop();
+      },
+      (e) => finish(e.code === 1
+        ? "Position refusée. Autorisez-la dans les réglages du navigateur."
+        : "Position introuvable. Réessayez dehors ou près d'une fenêtre."),
+      { enableHighAccuracy: true, timeout: PATIENCE, maximumAge: 0 },
     );
+    cancel.current = stop;
   }, []);
   return { ...state, locate };
 }
