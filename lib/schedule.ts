@@ -97,3 +97,22 @@ export const distance = (a: { lat: number; lon: number }, b: { lat: number; lon:
 
 export const normalize = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Passages d'une même ligne vers une même destination. */
+export type Group = { key: string; line: number; headsign: string; next: Departure; list: Departure[] };
+
+/** Regroupe des passages triés : une ligne à l'écran par bus, le premier qui passe vraiment en tête. */
+export function groupDepartures(list: Departure[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const d of list) {
+    const key = `${d.line}|${d.headsign}`;
+    const g = groups.get(key);
+    if (!g) groups.set(key, { key, line: d.line, headsign: d.headsign, next: d, list: [d] });
+    else {
+      g.list.push(d);
+      if (g.next.status !== "ok" && d.status === "ok") g.next = d;
+    }
+  }
+  const off = (g: Group) => +(g.next.status !== "ok");
+  return [...groups.values()].sort((a, b) => off(a) - off(b) || a.next.expected - b.next.expected);
+}

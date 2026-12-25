@@ -1,6 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNetwork } from "@/lib/hooks/data";
 import { useFavorites, usePosition } from "@/lib/hooks/device";
 import { nameOf, placeOf, useJourneys } from "@/lib/hooks/journeys";
@@ -11,7 +11,7 @@ import { walkTime, type Place } from "@/lib/planner";
 import { clock, dayKey, dayStart, distance } from "@/lib/schedule";
 import { JourneyCard, minutes } from "./journey";
 import { StopPicker } from "./stop-picker";
-import { Banner, Expired, Failed, LiveState, Loading, Notice } from "./ui";
+import { Banner, Expired, Failed, LiveDown, Loading, Notice, Star, Walk } from "./ui";
 
 /** Le direct ne vaut que pour les départs proches. */
 const LIVE_SPAN = 2 * 3600;
@@ -28,6 +28,8 @@ export function TripPage() {
   const [de, vers, quand] = [params.get("de") ?? HERE, params.get("vers") ?? "", params.get("quand") ?? ""];
   const { list: slugs } = useFavorites();
   const { list: saved, toggle } = useFavorites("trajets");
+  /** Trajet dont tous les départs sont dépliés. */
+  const [all, setAll] = useState<string>();
   const position = usePosition();
   const { locate } = position;
   const usesHere = !!vers && (de === HERE || vers === HERE);
@@ -62,7 +64,7 @@ export function TripPage() {
         <div className="title">
           <h1>Itinéraire</h1>
           {target && !same && (
-            <button className="button" aria-pressed={saved.includes(key)} onClick={() => toggle(key)}>{saved.includes(key) ? "Trajet enregistré" : "Enregistrer le trajet"}</button>
+            <Star on={saved.includes(key)} label="Enregistrer ce trajet" toggle={() => toggle(key)} />
           )}
         </div>
         <div className="form">
@@ -105,13 +107,14 @@ export function TripPage() {
       {error && <Failed retry={retry} />}
       {from && to && !same && !error && (
         <>
-          {useLiveData && <LiveState live={feed} />}
-          {onFoot <= 1800 && <p className="walk">À pied : environ {minutes(onFoot)} min</p>}
+          {useLiveData && <LiveDown live={feed} />}
+          {onFoot <= 1800 && <p className="walk"><Walk /> {minutes(onFoot)} min à pied</p>}
           {!list && <Loading />}
           {list?.length === 0 && <Notice>Aucun trajet en bus trouvé dans les 18 heures. Les circuits scolaires ne sont pas proposés.</Notice>}
-          {list?.map((j) => (
-            <JourneyCard key={j.legs.map((l) => (l.kind === "bus" ? l.trip : "")).join()} {...{ j, network, now, target }} live={feed} />
+          {list?.slice(0, all === key ? undefined : 3).map((j) => (
+            <JourneyCard key={j.legs.map((l) => (l.kind === "bus" ? l.trip : "")).join()} {...{ j, network, now, target }} live={feed} planned={!!quand} />
           ))}
+          {list && list.length > 3 && all !== key && <button className="button more" onClick={() => setAll(key)}>Départs suivants</button>}
         </>
       )}
     </>

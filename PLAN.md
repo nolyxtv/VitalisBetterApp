@@ -17,7 +17,7 @@
 - App présentée comme **non officielle** : ni logo ni identité visuelle de Vitalis
 - Pas de compte ni de base de données : favoris dans `localStorage`
 - Horaires convertis d'avance en JSON statique ; seul le temps réel passe par le serveur
-- Couleurs : bleu pétrole `#00525e`, blanc, corail pour le temps réel ; chaque ligne garde sa couleur GTFS
+- Couleurs : bleu pétrole `#00525e`, blanc, corail réservé aux problèmes (suppression, info trafic) ; chaque ligne garde sa couleur GTFS
 
 ## Fait
 

@@ -78,9 +78,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const popup = (s: Stop) => {
       const el = document.createElement("div");
       el.className = "stop-popup";
-      const badges = usualLines(network, s).slice(0, 10)
-        .map((l) => `<span class="badge" style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`).join("");
-      el.innerHTML = `<strong>${escape(s.name)}</strong><div class="badges">${badges}</div><p><a href="${stopLink(s.slug)}">Prochains bus</a><a href="${tripLink({ de: HERE, vers: s.slug })}">Y aller</a></p>`;
+      el.innerHTML = `<strong>${escape(s.name)}</strong><p><a href="${stopLink(s.slug)}">Prochains bus</a><a href="${tripLink({ de: HERE, vers: s.slug })}">Y aller</a></p>`;
       el.addEventListener("click", (e) => {
         const a = (e.target as Element).closest("a");
         if (!a || e.ctrlKey || e.metaKey) return;

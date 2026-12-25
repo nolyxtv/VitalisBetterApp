@@ -4,7 +4,7 @@ import { onlyStops } from "../lib/feed";
 import { compile } from "../lib/gtfs";
 import { buses } from "../lib/positions";
 import { emptyRealtime } from "../lib/realtime";
-import { activeAlerts, clock, dayKey, dayStart, departures } from "../lib/schedule";
+import { activeAlerts, clock, dayKey, dayStart, departures, groupDepartures, type Departure } from "../lib/schedule";
 import { searchStops } from "../lib/search";
 import type { Realtime, TripUpdate } from "../lib/types";
 import { gtfs } from "./fixture";
@@ -101,4 +101,11 @@ test("recherche sans accents, par début de mot", () => {
   assert.deepEqual(find("ÉGL"), ["Église", "Église"]);
   assert.deepEqual(find("glise"), []);
   assert.deepEqual(find("  "), []);
+});
+
+test("les passages se regroupent par ligne et destination, un bus supprimé ne passe pas en tête", () => {
+  const d = (line: number, headsign: string, expected: number, status: Departure["status"] = "ok"): Departure =>
+    ({ key: `${line}${headsign}${expected}`, line, headsign, scheduled: expected, expected, live: false, status, onDemand: false });
+  const groups = groupDepartures([d(1, "Gare", 10, "canceled"), d(3, "Nord", 15, "canceled"), d(2, "Gare", 20), d(1, "Campus", 30), d(1, "Gare", 40)]);
+  assert.deepEqual(groups.map((g) => [g.line, g.headsign, g.next.expected, g.list.length]), [[2, "Gare", 20, 1], [1, "Campus", 30, 1], [1, "Gare", 40, 2], [3, "Nord", 15, 1]]);
 });

@@ -1,11 +1,10 @@
 "use client";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Live } from "@/lib/hooks/live";
-import { usualLines } from "@/lib/lines";
 import { lineLink, stopLink } from "@/lib/links";
 import { buses } from "@/lib/positions";
-import { activeAlerts, clock, dayKey, frenchDate, type Departure } from "@/lib/schedule";
+import { activeAlerts, clock, dayKey, frenchDate, type Departure, type Group } from "@/lib/schedule";
 import type { Alert, Line, Network, Stop } from "@/lib/types";
 
 export function Badge({ line }: { line: Line }) {
@@ -54,95 +53,118 @@ export function Expired({ network, now }: { network: Network; now: number }) {
   return <Notice>Ces horaires ont expiré le {frenchDate(network.to)}. Vérifiez sur le site de Vitalis.</Notice>;
 }
 
-export function LiveState({ live }: { live: Live }) {
-  if (live.status === "ok") return <p className="state live"><i className="dot" />Direct, actualisé toutes les 30 s</p>;
-  if (live.status === "loading") return <p className="state">Connexion au direct…</p>;
-  return <p className="state warn">Direct indisponible : horaires théoriques</p>;
-}
+/** Le direct est la règle : seule son absence se signale. */
+export const LiveDown = ({ live }: { live: Live }) =>
+  live.status === "down" ? <p className="state">Direct indisponible : horaires prévus</p> : null;
+
+export const LiveIcon = () => (
+  <>
+    <svg className="live" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M2 1.500A8.500 8.500 0 0 1 10.500 10M2 6a4 4 0 0 1 4 4" /><circle cx="2.200" cy="9.800" r=".6" />
+    </svg>
+    <span className="sr">, en direct</span>
+  </>
+);
+
+export const Walk = () => (
+  <svg className="on-foot" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="13" cy="4" r="1.500" /><path d="m7 21 3-6M16 21l-2-6-3-3 1-5M7 12l1-3 4-2 2 3 3 1" />
+  </svg>
+);
+
+const minutesTo = (epoch: number, now: number) => Math.floor((epoch - now) / 60);
+export const isTomorrow = (epoch: number, now: number) => dayKey(epoch) !== dayKey(now);
 
 function Wait({ d, now }: { d: Departure; now: number }) {
   if (d.status !== "ok") return <span className="wait off">{clock(d.scheduled)}</span>;
-  const minutes = Math.floor((d.expected - now) / 60);
-  if (minutes >= 60) return <span className="wait">{clock(d.expected)}</span>;
-  if (minutes < 1) return <span className="wait now">{d.live ? "Imminent" : "< 1 min"}</span>;
-  return <span className="wait"><b>{minutes}</b> min</span>;
+  const minutes = minutesTo(d.expected, now);
+  return (
+    <span className="wait">
+      {minutes >= 60 ? clock(d.expected) : minutes < 1 ? (d.live ? "Imminent" : "< 1 min") : <><b>{minutes}</b> min</>}
+      {d.live && <LiveIcon />}
+    </span>
+  );
 }
 
-function detail(d: Departure, now: number) {
+/** Sous la destination : ce qui sort de l'ordinaire, sinon le bus suivant. */
+function hint({ next, list }: Group, now: number) {
+  if (next.status === "canceled") return "Supprimé";
+  if (next.status === "skipped") return "Arrêt non desservi";
+  const missed = list.slice(0, list.indexOf(next)).at(-1);
+  if (missed) return missed.status === "canceled" ? `Bus de ${clock(missed.scheduled)} supprimé` : `Celui de ${clock(missed.scheduled)} ne s'arrête pas ici`;
+  if (next.onDemand) return "Sur réservation";
+  if (isTomorrow(next.expected, now) && minutesTo(next.expected, now) >= 60) return "Demain";
+  const after = list.slice(list.indexOf(next) + 1).find((d) => d.status === "ok");
+  if (!after) return "";
+  const minutes = minutesTo(after.expected, now);
+  if (minutes < 60) return `puis ${Math.max(1, minutes)} min`;
+  return isTomorrow(after.expected, now) ? "puis demain" : `puis ${clock(after.expected)}`;
+}
+
+/** Une ligne à l'écran : quel bus, vers où, dans combien de temps. */
+export function GroupRow({ group, network, now }: { group: Group; network: Network; now: number }) {
+  const trouble = group.list[0].status !== "ok";
+  return (
+    <>
+      <Badge line={network.lines[group.line]} />
+      <span className="to">
+        <strong>{group.headsign}</strong>
+        <small className={trouble ? "trouble" : undefined}>{hint(group, now)}</small>
+      </span>
+      <Wait d={group.next} now={now} />
+    </>
+  );
+}
+
+function punctuality(d: Departure) {
   if (d.status === "canceled") return "Supprimé";
   if (d.status === "skipped") return "Arrêt non desservi";
+  if (!d.live) return "Horaire prévu";
   const late = Math.round((d.expected - d.scheduled) / 60);
-  // Au-delà d'une heure, l'heure est déjà affichée en grand.
-  if (!d.live) return d.expected - now >= 3600 ? "Théorique" : `Théorique, ${clock(d.scheduled)}`;
-  if (late >= 1) return `${clock(d.expected)}, retard ${late} min`;
-  if (late <= -1) return `${clock(d.expected)}, avance ${-late} min`;
-  return `${clock(d.expected)}, à l'heure`;
+  return late >= 1 ? `Retard de ${late} min` : late <= -1 ? `Avance de ${-late} min` : "À l'heure";
 }
 
-/** Prochain passage, présenté comme la girouette d'un bus. */
-export function NextBus({ d, network, now }: { d: Departure; network: Network; now: number }) {
-  const line = network.lines[d.line];
+/** Un bus qu'on touche pour voir toutes ses heures. */
+export function GroupCard({ group, network, now, sign }: { group: Group; network: Network; now: number; sign?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [count, setCount] = useState(5);
   return (
-    <Link className={`sign ${d.live ? "is-live" : ""}`} href={lineLink(line.slug, d.headsign)}>
-      <Badge line={line} />
-      <span className="sign-to">
-        <span className="sr">Prochain bus : </span>
-        <strong>{d.headsign}</strong>
-        <small>
-          {d.live && <><i className="dot" /><span className="sr">En direct, </span></>}
-          {dayKey(d.expected) !== dayKey(now) && "Demain · "}
-          {detail(d, now)}
-          {d.onDemand && " · sur réservation"}
-        </small>
-      </span>
-      <Wait d={d} now={now} />
-    </Link>
+    <details className={`fold departure ${sign ? "sign" : ""}`} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary><GroupRow group={group} network={network} now={now} /></summary>
+      {open && (
+        <div className="times">
+          <ul>
+            {group.list.slice(0, count).map((d) => (
+              <li key={d.key} className={d.status !== "ok" ? "is-off" : undefined}>
+                <strong>{clock(d.status === "ok" ? d.expected : d.scheduled)}</strong>
+                <small>{isTomorrow(d.expected, now) && "Demain · "}{punctuality(d)}{d.onDemand && " · sur réservation"}</small>
+              </li>
+            ))}
+          </ul>
+          <div className="actions">
+            {group.list.length > count && <button className="button" onClick={() => setCount(count + 10)}>Plus d'horaires</button>}
+            <Link className="button" href={lineLink(network.lines[group.line].slug, group.headsign)}>Voir la ligne</Link>
+          </div>
+        </div>
+      )}
+    </details>
   );
 }
 
-export function Departures({ list, network, now }: { list: Departure[]; network: Network; now: number }) {
-  const today = dayKey(now);
-  let tomorrow = false;
-  return (
-    <ul className="departures">
-      {list.map((d) => {
-        const first = !tomorrow && dayKey(d.expected) !== today;
-        tomorrow ||= first;
-        return (
-          <li key={d.key} className={`${d.live ? "is-live" : ""} ${d.status !== "ok" ? "is-off" : ""}`}>
-            {first && <p className="day">Demain</p>}
-            <Link className="departure" href={lineLink(network.lines[d.line].slug, d.headsign)}>
-              <Badge line={network.lines[d.line]} />
-              <div className="to">
-                <span>{d.headsign}</span>
-                <small>
-                  {d.live && d.status === "ok" && <><i className="dot" /><span className="sr">En direct, </span></>}
-                  {detail(d, now)}
-                  {d.onDemand && " · sur réservation"}
-                </small>
-              </div>
-              <Wait d={d} now={now} />
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+export const StopLink = ({ stop, note }: { stop: Stop; note?: string }) => (
+  <Link className="row" href={stopLink(stop.slug)}>
+    <span className="name">{stop.name}</span>
+    {note && <small>{note}</small>}
+  </Link>
+);
 
-export function StopLink({ stop, network, note }: { stop: Stop; network: Network; note?: string }) {
-  const lines = usualLines(network, stop);
-  return (
-    <Link className="row" href={stopLink(stop.slug)}>
-      <span className="name">{stop.name}</span>
-      {note && <small>{note}</small>}
-      <span className="badges">
-        {lines.slice(0, 8).map((l) => <Badge key={l.id} line={l} />)}
-        {lines.length > 8 && <small>+{lines.length - 8}</small>}
-      </span>
-    </Link>
-  );
-}
+export const Star = ({ on, label, toggle }: { on: boolean; label: string; toggle: () => void }) => (
+  <button className="star" aria-pressed={on} aria-label={label} onClick={toggle}>
+    <svg viewBox="0 0 24 24" width="28" height="28" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+      <path d="m12 3.500 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 17.200l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z" />
+    </svg>
+  </button>
+);
 
 export const LineRow = ({ line }: { line: Line }) => (
   <Link className="row line" href={lineLink(line.slug)}>
@@ -171,7 +193,7 @@ export function BusCount({ live, network, now, line }: { live: Live; network: Ne
     <p className="muted map-note">
       {live.status === "down" ? "Direct indisponible : les bus ne s'affichent pas."
         : live.status === "loading" ? "Connexion au direct…"
-        : count ? `${count} bus en route, position estimée.${line === undefined ? " Touchez un bus pour voir son trajet." : ""}`
+        : count ? line === undefined ? "Touchez un bus ou un arrêt. Position des bus estimée." : `${count} bus en route, position estimée.`
         : "Aucun bus en route pour le moment."}
     </p>
   );

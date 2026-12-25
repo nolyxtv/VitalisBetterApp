@@ -12,12 +12,12 @@ import { Loading } from "./ui";
 function Saved({ from, to, network, now, live }: { from: string; to: string; network: Network; now: number; live: Live }) {
   const time = Math.floor(now / 60) * 60;
   const [a, b] = useMemo(() => [placeOf(network, from), placeOf(network, to)], [network, from, to]);
-  const { list, error } = useJourneys(network, live, time, a, b, 2);
+  const { list, error } = useJourneys(network, live, time, a, b, 1);
   const names = [nameOf(network, from), nameOf(network, to)];
   if (!names[0] || !names[1]) return null;
   return (
     <Link className="card saved" href={tripLink({ de: from, vers: to })}>
-      <h3>{names[0]} → {names[1]}</h3>
+      <h3>{names[1]}<small>Depuis {from === HERE ? "ma position" : names[0]}</small></h3>
       {!a || !b ? <p className="muted">Voir les trajets depuis votre position</p>
         : error ? <p className="muted">Trajets indisponibles hors ligne.</p>
         : !list ? <Loading />
