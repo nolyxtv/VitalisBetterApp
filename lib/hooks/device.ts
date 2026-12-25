@@ -38,6 +38,7 @@ const USABLE = 500;
 /** En dessous, inutile de chercher mieux. */
 const PRECISE = 30;
 const PATIENCE = 20_000;
+const LULL = 15_000;
 
 const vague = (accuracy: number) =>
   `Position trop vague (à ${accuracy < 1000 ? `${Math.round(accuracy / 100) * 100} m` : `${Math.round(accuracy / 1000)} km`} près). Activez le GPS et la position exacte pour votre navigateur dans les réglages de l'appareil.`;
@@ -45,8 +46,9 @@ const vague = (accuracy: number) =>
 /**
  * Position de l'appareil, demandée seulement par `locate`. La première mesure vient souvent du réseau,
  * à des kilomètres près : on écoute le GPS se caler. `here` est assez précise pour choisir un arrêt, `rough` ne l'est pas.
+ * Avec `follow`, la position suit l'appareil tant que la page est visible ; sinon l'écoute s'arrête une fois précise.
  */
-export function usePosition() {
+export function usePosition(follow = false) {
   const [state, setState] = useState<{ here?: Fix; rough?: Fix; busy?: boolean; error?: string }>({});
   const cancel = useRef(() => {});
   useEffect(() => () => cancel.current(), []);
@@ -56,28 +58,40 @@ export function usePosition() {
     setState((s) => ({ here: s.here, busy: true }));
     let best: Fix | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => { clearTimeout(timer); navigator.geolocation.clearWatch(watch); };
+    let watch: number | undefined;
+    let last = 0;
+    const pause = () => { if (watch !== undefined) navigator.geolocation.clearWatch(watch); watch = undefined; };
+    // Pas de GPS en arrière-plan : il viderait la batterie.
+    const visible = () => { if (document.hidden) pause(); else if (watch === undefined) listen(); };
+    const stop = () => { clearTimeout(timer); pause(); document.removeEventListener("visibilitychange", visible); };
+    const following = () => follow && !!best && best.accuracy <= USABLE;
     const finish = (error: string) => {
       stop();
       if (!best) setState({ error });
       else if (best.accuracy > USABLE) setState({ rough: best, error: vague(best.accuracy) });
     };
-    const watch = navigator.geolocation.watchPosition(
+    const listen = () => { watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         // Le délai court depuis la première mesure : la demande d'autorisation peut prendre du temps.
-        timer ??= setTimeout(() => finish(""), PATIENCE);
-        // Seul un vrai gain de précision déplace le point.
-        if (best && coords.accuracy > best.accuracy * 0.7) return;
+        timer ??= setTimeout(() => { if (!following()) finish(""); }, PATIENCE);
+        // En suivi, toute mesure correcte compte ; une bien moins bonne attend que le GPS soit muet depuis un moment.
+        const moves = following() && coords.accuracy <= USABLE && (coords.accuracy <= Math.max(50, best!.accuracy) || Date.now() - last > LULL);
+        // Sinon, seul un vrai gain de précision déplace le point.
+        if (best && !moves && coords.accuracy > best.accuracy * 0.7) return;
+        last = Date.now();
         best = { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy };
         if (best.accuracy <= USABLE) setState({ here: best });
-        if (best.accuracy <= PRECISE) stop();
+        if (best.accuracy <= PRECISE && !follow) stop();
       },
-      (e) => finish(e.code === 1
+      // Une coupure passagère laisse le point où il est.
+      (e) => (e.code !== 1 && following()) || finish(e.code === 1
         ? "Position refusée. Autorisez-la dans les réglages du navigateur."
         : "Position introuvable. Réessayez dehors ou près d'une fenêtre."),
       { enableHighAccuracy: true, timeout: PATIENCE, maximumAge: 0 },
-    );
+    ); };
+    if (follow) document.addEventListener("visibilitychange", visible);
+    listen();
     cancel.current = stop;
-  }, []);
+  }, [follow]);
   return { ...state, locate };
 }

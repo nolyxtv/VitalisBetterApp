@@ -37,7 +37,9 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const markers = useRef(new Map<string, L.Marker>());
   const router = useRouter();
   const paths = usePaths();
-  const position = usePosition();
+  const position = usePosition(true);
+  /** Faux tant que la carte doit encore se centrer sur la position demandée. */
+  const centred = useRef(true);
   const [selected, setSelected] = useState<string>();
   const framed = useRef(false);
 
@@ -63,6 +65,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     };
     m.on("zoomstart", still).on("zoomend", move);
     m.on("click", () => setSelected(undefined));
+    m.on("dragstart", () => { centred.current = true; });
     const known = markers.current;
     return () => { m.remove(); known.clear(); map.current = null; framed.current = false; };
     // La carte n'est créée qu'une fois.
@@ -183,7 +186,9 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const layer = L.layerGroup([zone]).addTo(m);
     if (spot === position.here) {
       L.circleMarker(at, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).bindTooltip("Vous êtes ici").addTo(layer);
-      m.setView(at, Math.max(m.getZoom(), 16));
+      // Ensuite le point avance seul : la carte reste où on l'a mise.
+      if (!centred.current) m.setView(at, Math.max(m.getZoom(), 16));
+      centred.current ||= spot.accuracy <= 50;
     } else m.fitBounds(zone.getBounds());
     return () => { layer.remove(); };
   }, [spot, position.here]);
@@ -191,7 +196,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   return (
     <div className="map-box">
       <div className="map" ref={box} />
-      <button className="button locate" onClick={position.locate} disabled={position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
+      <button className="button locate" onClick={() => { centred.current = false; position.locate(); }} disabled={position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
       </button>
       {position.error && <p className="map-error" role="status">{position.error}</p>}
