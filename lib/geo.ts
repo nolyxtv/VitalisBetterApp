@@ -22,6 +22,14 @@ export function along(path: Point[], cum: number[], d: number): Point {
   return mix(path[i - 1], path[i], (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1));
 }
 
+/** Direction du tracé à `d` mètres du début, en degrés depuis le nord. Lue sur une vingtaine de mètres, pour lisser les virages. */
+export function heading(path: Point[], cum: number[], d: number): number | undefined {
+  const [a, b] = [along(path, cum, Math.max(0, d - 10)), along(path, cum, Math.min(cum.at(-1)!, d + 10))];
+  if (meters(a, b) < 1) return undefined;
+  const east = (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180);
+  return ((Math.atan2(east, b[0] - a[0]) * 180) / Math.PI + 360) % 360;
+}
+
 /** Projette `p` sur le tracé, entre les distances `from` et `to`. */
 export function project(path: Point[], cum: number[], p: Point, from: number, to: number) {
   let best = { at: from, off: Infinity };

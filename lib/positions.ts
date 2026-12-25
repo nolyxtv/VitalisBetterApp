@@ -1,8 +1,8 @@
-import { along, decode, lengths, type Point } from "./geo";
+import { along, decode, heading, lengths, type Point } from "./geo";
 import { pathKey, type Paths } from "./paths";
 import type { Network, Realtime, TripUpdate } from "./types";
 
-export type Bus = { id: string; trip?: string; line: number; lat: number; lon: number; next?: string; estimated: boolean };
+export type Bus = { id: string; trip?: string; line: number; lat: number; lon: number; /** Sens de la marche, en degrés depuis le nord. */ heading?: number; next?: string; estimated: boolean };
 
 type Place = { lat: number; lon: number };
 
@@ -33,7 +33,7 @@ export function buses(network: Network, rt: Realtime, now: number, paths: Paths 
     const line = lineOf.get(v.route ?? rt.trips[v.trip ?? ""]?.route ?? "");
     if (line === undefined) continue;
     if (v.trip) located.add(v.trip);
-    out.push({ id: v.id, trip: v.trip, line, lat: v.lat, lon: v.lon, estimated: false });
+    out.push({ id: v.id, trip: v.trip, line, lat: v.lat, lon: v.lon, heading: v.bearing, estimated: false });
   }
   for (const [id, trip] of Object.entries(rt.trips)) {
     const line = lineOf.get(trip.route ?? "");
@@ -55,6 +55,7 @@ export function buses(network: Network, rt: Realtime, now: number, paths: Paths 
       line,
       lat,
       lon,
+      heading: heading(path, cum, cum.at(-1)! * k),
       next: b.stop.name,
       estimated: true,
     });

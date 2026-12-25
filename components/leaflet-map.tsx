@@ -13,6 +13,7 @@ import { rideLink } from "@/lib/ride";
 import { dayKey } from "@/lib/schedule";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
+import { busIcon, steer } from "./bus-marker";
 import { Icon } from "./icons";
 import { signReady, StopSign } from "./stop-layer";
 
@@ -199,14 +200,12 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
         if (old) {
           if (!old.getLatLng().equals([b.lat, b.lon])) old.setLatLng([b.lat, b.lon]);
           if (old.getPopup()?.getContent() !== text) old.setPopupContent(text);
+          steer(old, b);
           continue;
         }
-        const icon = L.divIcon({
-          className: "bus", iconSize: [38, 26],
-          html: `<span style="background:${l.color};color:${l.text}">${escape(l.short)}</span>`,
-        });
-        const marker = L.marker([b.lat, b.lon], { icon, zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
+        const marker = L.marker([b.lat, b.lon], { icon: busIcon(l), zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
         known.set(b.id, marker.bindPopup(text, clear).on("click", () => setSelected(b.id)).addTo(m));
+        steer(marker, b);
       }
     };
     place();

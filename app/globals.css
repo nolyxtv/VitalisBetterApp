@@ -316,6 +316,20 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .stop-popup { display: grid; gap: .4rem; }
 .leaflet-container .stop-popup p { margin: 0; display: flex; gap: 1rem; }
 .leaflet-container .stop-popup p a { color: #00525e; font-weight: 700; padding: .4rem 0; }
-.bus span { display: grid; place-items: center; height: 100%; border-radius: .5rem; border: 2px solid #fff; font-size: .8125rem; font-weight: 800; line-height: 1; }
-.far .bus span { transform: scale(.62); }
-@media (prefers-reduced-motion: no-preference) { .map:not(.zooming) .bus { transition: transform 5s linear; } }
+/* Bus vu du dessus. Seul le dessin capte le doigt, pas le carré autour : les arrêts voisins restent accessibles. */
+.leaflet-container .bus { pointer-events: none; }
+.coach { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.coach > * { grid-area: 1 / 1; }
+/* Leaflet met tous ses SVG au premier plan : le numéro passerait dessous. */
+.bus .coach svg { z-index: 0; }
+.coach svg { pointer-events: auto; cursor: pointer; filter: drop-shadow(0 1px 2px #0007); }
+.coach b { position: relative; z-index: 1; text-shadow: 0 0 2px var(--line), 0 0 2px var(--line), 0 0 3px var(--line), 0 0 4px var(--line); pointer-events: none; font-size: .9375rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.coach .n3 { font-size: .6875rem; }
+.coach .n4 { font-size: .5625rem; }
+.coach.still svg { display: none; }
+.coach.still b { pointer-events: auto; padding: .35rem .6rem; border: 2px solid #fff; border-radius: .5rem; background: var(--line); }
+.far .coach { transform: scale(.66); }
+@media (prefers-reduced-motion: no-preference) {
+  .map:not(.zooming) .bus { transition: transform 5s linear; }
+  .coach svg { transition: transform .9s ease-in-out; }
+}
