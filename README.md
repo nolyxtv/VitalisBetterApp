@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://vitalis-better-app.vercel.app/"><img src="docs/ouvrir.svg" width="280" alt="Ouvrir Vitaapp"></a>
+</p>
+
+<p align="center">
   <img src="docs/accueil.png" width="19%" alt="Accueil : Maison, Travail et les prochains bus des arrêts favoris">
   <img src="docs/arret.png" width="19%" alt="Page d'un arrêt : une ligne par bus, avec son temps d'attente">
   <img src="docs/trajet.png" width="19%" alt="Détail d'un trajet : marche, bus, arrêt de descente">
@@ -42,7 +46,7 @@ Vos arrêts et vos trajets sur l'accueil. Sans réseau, les derniers horaires co
 
 ## Installer
 
-Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applications. Ouvrez l'app, puis :
+Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applications. Ouvrez [vitalis-better-app.vercel.app](https://vitalis-better-app.vercel.app/), puis :
 
 | Appareil | Comment faire |
 |---|---|

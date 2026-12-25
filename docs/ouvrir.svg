@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="64" viewBox="0 0 280 64" role="img" aria-label="Ouvrir Vitaapp">
+  <rect width="280" height="64" rx="32" fill="#00525e"/>
+  <text x="124" y="40" text-anchor="middle" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">Ouvrir Vitaapp</text>
+  <path d="M222 32h20m-8-8 8 8-8 8" fill="none" stroke="#ffb199" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
