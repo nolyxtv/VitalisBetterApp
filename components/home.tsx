@@ -31,7 +31,7 @@ function Nearby({ network }: { network: Network }) {
       <div className="heading">
         <h2>Autour de moi</h2>
         {/* Une fois localisé, la liste suit l'appareil toute seule. */}
-        {near && busy && !sure && <small>Dernière position connue</small>}
+        {near && busy && !sure && <small>Dernière position</small>}
         {!sure && !(near && busy) && (
           <button className="button" onClick={locate} disabled={busy}>{busy ? "Recherche…" : near ? "Actualiser" : "Me localiser"}</button>
         )}
