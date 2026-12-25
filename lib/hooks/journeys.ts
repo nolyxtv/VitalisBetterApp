@@ -1,5 +1,6 @@
 "use client";
 import { useMemo } from "react";
+import { addressOf } from "../address";
 import { HERE } from "../links";
 import { spotOf } from "../places";
 import { createPlanner, type Place } from "../planner";
@@ -8,10 +9,12 @@ import { usePlanner } from "./data";
 import type { Position } from "./device";
 import type { Live } from "./live";
 
-export const nameOf = (network: Network, slug: string) => (slug === HERE ? "Ma position" : (spotOf(network, slug) ?? network.stops.find((s) => s.slug === slug))?.name);
+export const nameOf = (network: Network, slug: string) => (slug === HERE ? "Ma position" : (addressOf(slug) ?? spotOf(network, slug) ?? network.stops.find((s) => s.slug === slug))?.name);
 
 export function placeOf(network: Network, slug: string, here?: Position): Place | undefined {
   if (slug === HERE) return here;
+  const address = addressOf(slug);
+  if (address) return { lat: address.lat, lon: address.lon };
   const wanted = spotOf(network, slug)?.stop.slug ?? slug;
   const stop = network.stops.findIndex((s) => s.slug === wanted);
   return stop < 0 ? undefined : { stop };

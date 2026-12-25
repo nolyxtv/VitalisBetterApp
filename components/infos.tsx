@@ -60,9 +60,10 @@ export function InfosPage() {
         <p>
           Données : <a href="https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt" target="_blank" rel="noreferrer">Grand Poitiers Open Data, réseau urbain Vitalis</a>,
           sous licence <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noreferrer">ODbL</a>.
+          {" Adresses : "}<a href="https://adresse.data.gouv.fr/" target="_blank" rel="noreferrer">Base Adresse Nationale</a>.
           {network && ` Horaires valables du ${frenchDate(network.from)} au ${frenchDate(network.to)}.`}
         </p>
-        <p>Vos favoris restent sur cet appareil. Votre position sert seulement à trouver les arrêts proches et n'est pas envoyée.</p>
+        <p>Vos favoris restent sur cet appareil. Votre position sert seulement à trouver les arrêts proches et n'est pas envoyée. Dans l'itinéraire, le texte tapé est transmis au service public d'adresses (IGN) pour proposer des adresses.</p>
       </section>
     </>
   );

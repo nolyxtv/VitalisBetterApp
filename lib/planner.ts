@@ -18,7 +18,8 @@ const CHANGE = 120;
 const WORTH = 300;
 const HORIZON = 18 * 3600;
 const NEAR = 500;
-const REACH = 1200;
+/** Marche acceptée, à vol d'oiseau, entre une position ou une adresse et un arrêt. */
+export const REACH = 1200;
 
 /** Durée de marche : détour de 30 % par rapport à la ligne droite, 4,5 km/h. */
 export const walkTime = (meters: number) => Math.round((meters * 1.3) / 1.25);

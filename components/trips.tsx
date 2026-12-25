@@ -1,13 +1,14 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { addressOf } from "@/lib/address";
 import { useNetwork } from "@/lib/hooks/data";
 import { useFavorites, usePosition } from "@/lib/hooks/device";
 import { nameOf, placeOf, useJourneys } from "@/lib/hooks/journeys";
 import { useNow, useRealtime } from "@/lib/hooks/live";
 import { HERE, tripLink } from "@/lib/links";
 import { spots } from "@/lib/places";
-import { walkTime, type Place } from "@/lib/planner";
+import { REACH, walkTime, type Place } from "@/lib/planner";
 import { clock, dayKey, dayStart, distance } from "@/lib/schedule";
 import { JourneyCard, minutes } from "./journey";
 import { StopPicker } from "./stop-picker";
@@ -45,6 +46,7 @@ export function TripPage() {
   const feed = useRealtime(now, undefined, !!vers && useLiveData);
   const from = useMemo(() => network && placeOf(network, de, position.here), [network, de, position.here]);
   const to = useMemo(() => network && placeOf(network, vers, position.here), [network, vers, position.here]);
+  const goal = useMemo(() => addressOf(vers), [vers]);
   const same = de === vers || (!!from && !!to && "stop" in from && "stop" in to && from.stop === to.stop);
   const { list, error, retry } = useJourneys(network, feed, time, same ? undefined : from, same ? undefined : to);
 
@@ -55,6 +57,9 @@ export function TripPage() {
   const target = nameOf(network, vers) ?? "";
   const at = (p?: Place) => p && ("stop" in p ? network.stops[p.stop] : p);
   const [a, b] = [at(from), at(to)];
+  // Une adresse ou une position peut être loin de tout arrêt : mieux vaut le dire.
+  const remote = [[from, de], [to, vers]] as const;
+  const far = remote.find(([p]) => p && !("stop" in p) && !network.stops.some((s) => distance(s, p) <= REACH));
   const onFoot = a && b && !same ? walkTime(distance(a, b)) : Infinity;
 
   return (
@@ -110,9 +115,9 @@ export function TripPage() {
           {useLiveData && <LiveDown live={feed} />}
           {onFoot <= 1800 && <p className="walk"><Walk /> {minutes(onFoot)} min à pied</p>}
           {!list && <Loading />}
-          {list?.length === 0 && <Notice>Aucun trajet en bus trouvé dans les 18 heures. Les circuits scolaires ne sont pas proposés.</Notice>}
+          {list?.length === 0 && (far ? <Notice>Aucun arrêt à moins de {minutes(walkTime(REACH))} min à pied de « {nameOf(network, far[1])} ».</Notice> : <Notice>Aucun trajet en bus trouvé dans les 18 heures. Les circuits scolaires ne sont pas proposés.</Notice>)}
           {list?.slice(0, all === key ? undefined : 3).map((j) => (
-            <JourneyCard key={j.legs.map((l) => (l.kind === "bus" ? l.trip : "")).join()} {...{ j, network, now, target }} live={feed} planned={!!quand} />
+            <JourneyCard key={j.legs.map((l) => (l.kind === "bus" ? l.trip : "")).join()} {...{ j, network, now, target }} live={feed} goal={goal} planned={!!quand} />
           ))}
           {list && list.length > 3 && all !== key && <button className="button more" onClick={() => setAll(key)}>Départs suivants</button>}
         </>

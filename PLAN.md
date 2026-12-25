@@ -29,9 +29,7 @@ Constaté sur les données : GTFS valable du 21/12/2026 au 28/02/2027, licence O
 
 ## Reste à faire
 
-- [ ] Mettre `main` en branche par défaut sur GitHub, sinon la mise à jour planifiée des horaires ne se lance pas
 - [ ] Hébergement à choisir avec le propriétaire (Vercel, Cloudflare…). Ne rien publier sans son accord.
 - [ ] Comparer quelques arrêts avec l'affichage de Vitalis (site inaccessible depuis l'environnement de développement)
 - [ ] Vérifier le fond de carte et l'installation sur un vrai téléphone
-- [ ] Itinéraire vers une adresse (il faut un service de géocodage, par exemple la Base Adresse Nationale)
 - [ ] Avant une mise en ligne publique : vérifier que le nom Vitaapp est libre (INPI, stores)

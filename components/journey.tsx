@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState, type CSSProperties } from "react";
+import type { Address } from "@/lib/address";
 import { usePaths } from "@/lib/hooks/data";
 import type { Live } from "@/lib/hooks/live";
 import { stopLink } from "@/lib/links";
@@ -36,7 +37,7 @@ export function JourneySummary({ j, network, now, planned }: { j: Journey; netwo
   );
 }
 
-function Details({ j, network, live, now, target }: { j: Journey; network: Network; live: Live; now: number; target: string }) {
+function Details({ j, network, live, now, target, goal }: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address }) {
   const paths = usePaths();
   // Durée entre les deux heures affichées, sans les secondes, pour que le compte tombe juste.
   const shown = (Math.floor(j.arr / 60) - Math.floor(j.dep / 60)) * 60;
@@ -77,12 +78,12 @@ function Details({ j, network, live, now, target }: { j: Journey; network: Netwo
         )}
         <li className="end"><span>{clock(j.arr)}</span><p>Arrivée à <strong>{target}</strong>, {lasting(shown)} de trajet</p></li>
       </ol>
-      <MapView network={network} live={live} now={now} lines={map.lines} stops={map.stops} show={(b) => map.trips.has(b.id)} />
+      <MapView network={network} live={live} now={now} lines={map.lines} stops={map.stops} goal={goal} show={(b) => map.trips.has(b.id)} />
     </div>
   );
 }
 
-export function JourneyCard(props: { j: Journey; network: Network; live: Live; now: number; target: string; planned?: boolean }) {
+export function JourneyCard(props: { j: Journey; network: Network; live: Live; now: number; target: string; goal?: Address; planned?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <details className="trip fold" onToggle={(e) => setOpen(e.currentTarget.open)}>

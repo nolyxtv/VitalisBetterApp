@@ -24,6 +24,8 @@ type MapProps = {
   show?: (bus: Bus) => boolean;
   /** Arrêt sur lequel ouvrir la carte. */
   focus?: string;
+  /** Adresse d'arrivée, à cadrer avec les tracés. */
+  goal?: { name: string; lat: number; lon: number };
 };
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -31,7 +33,7 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 /** De loin, seuls les arrêts les mieux desservis restent, puis seulement les bus. */
 const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : Infinity);
 
-export default function LeafletMap({ network, live, now, lines, stops, show, focus }: MapProps) {
+export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal }: MapProps) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
@@ -120,12 +122,18 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const drawn = lines?.filter((l) => l.points.length > 1) ?? [];
     for (const l of drawn) L.polyline(l.points, { color: "#04262c", weight: 9, opacity: 0.55, interactive: false }).addTo(layer);
     for (const l of drawn) L.polyline(l.points, { color: l.color, weight: 5, interactive: false }).addTo(layer);
+    const at: Point[] = goal ? [[goal.lat, goal.lon]] : [];
+    if (goal) {
+      const end = drawn.at(-1)?.points.at(-1);
+      if (end) L.polyline([end, ...at], { color: "#04262c", weight: 4, dashArray: "1 8", interactive: false }).addTo(layer);
+      L.circleMarker(at[0], { radius: 9, color: "#fff", weight: 3, fillColor: "#04262c", fillOpacity: 1 }).bindTooltip(escape(goal.name)).addTo(layer);
+    }
     if (drawn.length) {
-      m.fitBounds(L.latLngBounds(drawn.flatMap((l) => l.points)), { padding: [24, 32], animate: framed.current });
+      m.fitBounds(L.latLngBounds([...drawn.flatMap((l) => l.points), ...at]), { paddingTopLeft: [24, 32], paddingBottomRight: goal ? [72, 40] : [24, 32], animate: framed.current });
       framed.current = true;
     }
     return () => { layer.remove(); };
-  }, [lines]);
+  }, [lines, goal]);
 
   const all = useMemo(() => (live.rt ? buses(network, live.rt, now, paths) : []), [network, live.rt, now, paths]);
   const filter = useRef(show);
