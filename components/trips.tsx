@@ -10,19 +10,18 @@ import { HERE, tripLink } from "@/lib/links";
 import { spots } from "@/lib/places";
 import { walkOf } from "@/lib/walk";
 import { REACH, walkTime, type Place } from "@/lib/planner";
-import { clock, dayKey, dayStart, distance } from "@/lib/schedule";
+import { distance } from "@/lib/schedule";
+import { readTime, whenLabel } from "@/lib/when";
 import { Icon } from "./icons";
 import { JourneyCard, minutes } from "./journey";
 import { StopPicker } from "./stop-picker";
 import { Banner, Expired, Failed, LiveDown, Loading, Notice, Star, Walk } from "./ui";
+import { WhenSheet, type Mode } from "./when-sheet";
 
 /** Le direct ne vaut que pour les départs proches. */
 const LIVE_SPAN = 2 * 3600;
 /** Départs cherchés jusqu'à ce temps avant une heure d'arrivée. */
 const BEFORE = 8 * 3600;
-
-/** Heure de Poitiers au format d'un champ datetime-local. */
-const localTime = (epoch: number) => dayKey(epoch).replace(/(....)(..)(..)/, "$1-$2-$3") + `T${clock(epoch)}`;
 
 export function TripPage() {
   const params = useSearchParams();
@@ -41,9 +40,9 @@ export function TripPage() {
   useEffect(() => { if (usesHere) locate(); }, [usesHere, locate]);
 
   const favorites = useMemo(() => slugs.flatMap((s) => network?.stops.find((x) => x.slug === s) ?? []), [slugs, network]);
-  const chosen = /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(quand)
-    ? dayStart(quand.slice(0, 10).replaceAll("-", "")) + +quand.slice(11, 13) * 3600 + +quand.slice(14, 16) * 60
-    : undefined;
+  const chosen = readTime(quand);
+  /** Panneau du jour et de l'heure, ouvert pour partir ou pour arriver. */
+  const [picking, setPicking] = useState<Mode>();
   // Recalcul à chaque minute, ou à chaque mise à jour du direct.
   const minute = Math.floor(now / 60) * 60;
   // « Arriver à » : on cherche en remontant depuis l'heure voulue, sans proposer de départ passé.
@@ -96,13 +95,17 @@ export function TripPage() {
           <div className="when">
             <div className="switch" role="group" aria-label="Quand">
               <button aria-pressed={!quand} onClick={() => go({ quand: "", pour: "" })}>Maintenant</button>
-              <button aria-pressed={!!quand && !pour} onClick={() => go({ quand: quand || localTime(now), pour: "" })}>Partir à</button>
-              <button aria-pressed={!!quand && !!pour} onClick={() => go({ quand: quand || localTime(now + 3600), pour: "arrivee" })}>Arriver à</button>
+              <button aria-pressed={!!quand && !pour} onClick={() => setPicking("depart")}>Partir à</button>
+              <button aria-pressed={!!quand && !!pour} onClick={() => setPicking("arrivee")}>Arriver à</button>
             </div>
-            {quand && <input type="datetime-local" aria-label={pour ? "Date et heure d'arrivée" : "Date et heure de départ"} value={quand} onChange={(e) => e.target.value && go({ quand: e.target.value })} />}
+            {chosen !== undefined && <button className="chosen" onClick={() => setPicking(pour ? "arrivee" : "depart")}>{whenLabel(chosen, now)}<span>Modifier</span></button>}
           </div>
         </div>
       </Banner>
+      {picking && (
+        <WhenSheet mode={picking} start={chosen ?? (picking === "arrivee" ? now + 3600 : now)} now={now} last={network.to} close={() => setPicking(undefined)}
+          done={(time, mode) => { setPicking(undefined); go({ quand: time, pour: time && mode === "arrivee" ? "arrivee" : "" }); }} />
+      )}
       <Expired network={network} now={time} />
       {!vers && favorites.length > 0 && (
         <section><h2>Aller à un favori</h2><div className="chips">{favorites.map((s) => <button className="button" key={s.slug} onClick={() => go({ vers: s.slug })}>{s.name}</button>)}</div></section>
