@@ -67,7 +67,7 @@ function NetworkMap({ network, stop }: { network: Network; stop: string }) {
           <div className="line-filter" role="group" aria-label="N'afficher qu'une ligne">
             {choices.map((i) => {
               const l = network.lines[i];
-              return <button key={l.id} aria-label={`Ligne ${l.short}`} aria-pressed={i === line} style={{ background: l.color, color: l.text }} onClick={() => setLine(i === line ? undefined : i)}>{l.short}</button>;
+              return <button key={l.id} aria-label={`Ligne ${l.short}`} aria-pressed={i === line} style={{ background: l.color }} onClick={() => setLine(i === line ? undefined : i)}>{l.short}</button>;
             })}
           </div>
         )}

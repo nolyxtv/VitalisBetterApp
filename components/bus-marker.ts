@@ -20,7 +20,7 @@ const coach = (color: string) => `<svg viewBox="0 0 28 56" width="28" height="56
 export const busIcon = (line: Line) => L.divIcon({
   className: "bus", iconSize: [SIZE, SIZE], popupAnchor: [0, -10],
   // Le numéro n'est pas dans le dessin : il reste droit, quel que soit le sens du bus.
-  html: `<span class="coach">${coach(line.color)}<b class="n${Math.min(4, line.short.length)}" style="color:${line.text};--line:${line.color}">${escape(line.short)}</b></span>`,
+  html: `<span class="coach">${coach(line.color)}<b class="n${Math.min(4, line.short.length)}" style="--line:${line.color}">${escape(line.short)}</b></span>`,
 });
 
 /** Tourne le bus par le plus court chemin ; sans direction connue, il ne reste que son numéro. */

@@ -116,7 +116,8 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     // Le glissement des bus est coupé pendant un zoom, sinon ils traversent la carte.
     const still = () => box.current?.classList.add("zooming");
     const move = () => {
-      box.current?.classList.toggle("far", m.getZoom() < 15);
+      box.current?.classList.toggle("far", m.getZoom() < 13);
+      box.current?.classList.toggle("mid", m.getZoom() >= 13 && m.getZoom() < 15);
       requestAnimationFrame(() => box.current?.classList.remove("zooming"));
     };
     move();

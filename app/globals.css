@@ -363,14 +363,17 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 /* Leaflet met tous ses SVG au premier plan : le numéro passerait dessous. */
 .bus .coach svg { z-index: 0; }
 .coach svg { pointer-events: auto; cursor: pointer; filter: drop-shadow(0 1px 2px #0007); }
-.coach b { position: relative; z-index: 1; text-shadow: 0 0 2px var(--line), 0 0 2px var(--line), 0 0 3px var(--line), 0 0 4px var(--line); pointer-events: none; font-size: .9375rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.coach b { position: relative; z-index: 1;  pointer-events: none; font-size: .9375rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .coach .n3 { font-size: .6875rem; }
 .coach .n4 { font-size: .5625rem; }
 .coach.still svg { display: none; }
 .coach.still b { pointer-events: auto; padding: .35rem .6rem; border: 2px solid #fff; border-radius: .5rem; background: var(--line); }
+/* Numéros blancs cernés de noir : lisibles sur toutes les couleurs de ligne. */
+.coach b, .line-filter button { color: #fff; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, .7px .7px #000, -.7px .7px #000, .7px -.7px #000, -.7px -.7px #000; }
+.mid .coach { transform: scale(.7); }
 /* De loin, une petite pastille remplace le bus : le centre-ville reste lisible. */
 .far .coach svg { display: none; }
-.far .coach b { position: relative; min-width: 1.45rem; padding: .2rem .25rem; border: 1.5px solid #fff; border-radius: 1rem; background: var(--line); box-shadow: 0 1px 2px #0007; text-align: center; font-size: .6875rem; text-shadow: none; pointer-events: auto; cursor: pointer; }
+.far .coach b { position: relative; min-width: 1.45rem; padding: .2rem .25rem; border: 1.5px solid #fff; border-radius: 1rem; background: var(--line); box-shadow: 0 1px 2px #0007; text-align: center; font-size: .6875rem; pointer-events: auto; cursor: pointer; }
 .far .coach b::after { content: ""; position: absolute; inset: -.6rem; }
 @media (prefers-reduced-motion: no-preference) {
   .map:not(.zooming) .bus { transition: transform 5s linear; }
