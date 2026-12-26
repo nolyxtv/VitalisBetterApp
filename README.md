@@ -43,7 +43,7 @@ Partez d'une adresse, d'un lieu connu, d'un arrêt ou de votre position. La marc
 Indiquez l'heure à laquelle vous devez être sur place : l'app vous dit quand partir.
 
 ### 🗺️ La carte du réseau
-Les arrêts, les bus en route et votre position qui avance avec vous ; le dernier point connu reste affiché en attendant le GPS. De loin, seuls les arrêts principaux s'affichent ; touchez un bus pour ne voir que son trajet. La position des bus est estimée d'après leurs horaires en direct.
+Les arrêts, les bus en route et votre position qui avance avec vous ; le dernier point connu reste affiché en attendant le GPS. Touchez un arrêt pour voir ses prochains bus, un bus pour ne voir que son trajet, ou un numéro de ligne pour n'afficher qu'elle. La recherche trouve un arrêt, un lieu ou une adresse. De loin, seuls les arrêts principaux s'affichent et les bus deviennent des pastilles. La position des bus est estimée d'après leurs horaires en direct.
 
 ### ⭐ Vos favoris, même hors ligne
 Vos arrêts et vos trajets réunis dans un onglet, avec leurs prochains bus. Sans réseau, les derniers horaires consultés restent disponibles.

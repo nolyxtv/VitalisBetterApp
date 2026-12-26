@@ -71,7 +71,7 @@ export const Walk = () => <Icon name="walk" size={22} className="on-foot" />;
 const minutesTo = (epoch: number, now: number) => Math.floor((epoch - now) / 60);
 export const isTomorrow = (epoch: number, now: number) => dayKey(epoch) !== dayKey(now);
 
-function Wait({ d, now }: { d: Departure; now: number }) {
+export function Wait({ d, now }: { d: Departure; now: number }) {
   if (d.status !== "ok") return <span className="wait off">{clock(d.scheduled)}</span>;
   const minutes = minutesTo(d.expected, now);
   return (
@@ -218,13 +218,13 @@ export function Alerts({ alerts, now }: { alerts: Alert[]; now: number }) {
   ));
 }
 
-export function BusCount({ live, network, now, line }: { live: Live; network: Network; now: number; line?: number }) {
-  const count = live.rt ? buses(network, live.rt, now).filter((b) => line === undefined || b.line === line).length : 0;
+export function BusCount({ live, network, now, line }: { live: Live; network: Network; now: number; line: number }) {
+  const count = live.rt ? buses(network, live.rt, now).filter((b) => b.line === line).length : 0;
   return (
     <p className="muted map-note">
       {live.status === "down" ? "Direct indisponible : les bus ne s'affichent pas."
         : live.status === "loading" ? "Connexion au direct…"
-        : count ? line === undefined ? "Touchez un bus ou un arrêt. Zoomez pour voir tous les arrêts." : `${count} bus en route, position estimée.`
+        : count ? `${count} bus en route, position estimée.`
         : "Aucun bus en route pour le moment."}
     </p>
   );

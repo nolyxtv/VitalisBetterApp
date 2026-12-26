@@ -4,7 +4,8 @@ import "leaflet/dist/leaflet.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { usePaths } from "@/lib/hooks/data";
 import { inArea } from "@/lib/address";
 import { anchorNames, useAnchors, useMapPosition, type AnchorKey } from "@/lib/hooks/device";
@@ -12,16 +13,19 @@ import { nameOf, placeOf } from "@/lib/hooks/journeys";
 import type { Live } from "@/lib/hooks/live";
 import { apart, type Point } from "@/lib/geo";
 import { usualLines } from "@/lib/lines";
-import { ANCHORS, HERE, stopLink, tripLink } from "@/lib/links";
+import { ANCHORS, HERE, tripLink } from "@/lib/links";
 import { rideLink } from "@/lib/ride";
 import { dayKey } from "@/lib/schedule";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
-import { anchorIcon } from "./anchor-marker";
+import { anchorIcon, placeIcon } from "./anchor-marker";
 import { addBasemap } from "./basemap";
 import { busIcon, steer } from "./bus-marker";
 import { Icon } from "./icons";
+import { StopCard } from "./stop-card";
 import { signReady, StopSign } from "./stop-layer";
+
+type Place = { id: string; name: string; lat: number; lon: number };
 
 type MapProps = {
   network: Network;
@@ -36,6 +40,15 @@ type MapProps = {
   show?: (bus: Bus) => boolean;
   /** Arrêt sur lequel ouvrir la carte. */
   focus?: string;
+  /** Change quand on redemande le même arrêt ou la même adresse. */
+  turn?: number;
+  /** Adresse cherchée, à montrer. */
+  place?: Place;
+  /** Ligne choisie : ses seuls bus, puis son tracé et ses arrêts une fois chargés. */
+  line?: number;
+  route?: { stops: number[]; color: string; paths: Point[][] };
+  /** Commandes posées sur la carte. */
+  children?: ReactNode;
   /** Course que la carte garde au centre. */
   follow?: string;
   /** Adresse d'arrivée, à cadrer avec les tracés. */
@@ -46,15 +59,17 @@ const anchorKeys = Object.keys(anchorNames) as AnchorKey[];
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Une bulle s'ouvre à l'écart des boutons de zoom. */
+/** Une bulle s'ouvre à l'écart des boutons de zoom, et de la recherche sur la carte du réseau. */
 const clear: L.PopupOptions = { autoPanPaddingTopLeft: [56, 12], autoPanPaddingBottomRight: [12, 12] };
+const clearTools: L.PopupOptions = { maxWidth: 250, autoPanPaddingTopLeft: [56, 124], autoPanPaddingBottomRight: [12, 12] };
 
 /** De loin, seuls les arrêts les mieux desservis restent, puis seulement les bus. */
 const minLines = (zoom: number) => (zoom >= 15 ? 0 : zoom >= 14 ? 2 : zoom >= 13 ? 4 : Infinity);
 /** Écart minimal entre deux arrêts, en pixels : un panneau en fait 22. De près, tous sont là. */
 const spacing = (zoom: number) => (zoom >= 17 ? 0 : zoom >= 16 ? 36 : zoom >= 15 ? 52 : 64);
 
-export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal, follow, keep }: MapProps) {
+export default function LeafletMap({ network, live, now, lines, stops, show, focus, goal, follow, keep, turn = 0, place, line, route, children }: MapProps) {
+  const margins = lines ? clear : clearTools;
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map>(null);
   const markers = useRef(new Map<string, L.Marker>());
@@ -72,10 +87,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const trip = selected && !lines ? live.rt?.trips[selected] : undefined;
   const quays = trip?.stops.map((s) => s.stop).join();
   const visible = useMemo(() => {
-    if (!quays) return stops;
+    if (!quays) return route?.stops ?? stops;
     const ids = quays.split(",");
     return ids.flatMap((id) => { const i = network.stops.findIndex((s) => s.ids.includes(id)); return i < 0 ? [] : [i]; });
-  }, [quays, stops, network]);
+  }, [quays, stops, route, network]);
   const framed = useRef(false);
   /** Arrêt demandé déjà montré : la carte n'y revient pas d'elle-même. */
   const opened = useRef<string>(undefined);
@@ -83,6 +98,8 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const [loose, setLoose] = useState(false);
   const zoomed = useRef(false);
   const { anchors } = useAnchors();
+  /** Arrêt dont la bulle est ouverte, et l'élément où React la remplit. */
+  const [card, setCard] = useState<{ stop: Stop; el: HTMLElement; popup: L.Popup }>();
   /** Lieu montré dans la barre Maison et Travail. */
   const [going, setGoing] = useState<AnchorKey>();
 
@@ -99,9 +116,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     // Le glissement des bus est coupé pendant un zoom, sinon ils traversent la carte.
     const still = () => box.current?.classList.add("zooming");
     const move = () => {
-      box.current?.classList.toggle("far", m.getZoom() < 14);
+      box.current?.classList.toggle("far", m.getZoom() < 15);
       requestAnimationFrame(() => box.current?.classList.remove("zooming"));
     };
+    move();
     m.on("zoomstart", still).on("zoomend", move);
     m.on("click", () => setSelected(undefined));
     // Une bulle ouverte en attendant le GPS : la carte reste dessus.
@@ -126,18 +144,6 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const shown = new Map<Stop, L.CircleMarker>();
     const wanted = visible ? [...new Set(visible)].map((i) => network.stops[i]) : network.stops;
     const usual = new Map(wanted.map((s) => [s, usualLines(network, s).length]));
-    const popup = (s: Stop) => {
-      const el = document.createElement("div");
-      el.className = "stop-popup";
-      el.innerHTML = `<strong>${escape(s.name)}</strong><p><a href="${stopLink(s.slug)}">Prochains bus</a><a href="${tripLink({ de: HERE, vers: s.slug })}">Y aller</a></p>`;
-      el.addEventListener("click", (e) => {
-        const a = (e.target as Element).closest("a");
-        if (!a || e.ctrlKey || e.metaKey) return;
-        e.preventDefault();
-        router.push(a.getAttribute("href")!);
-      });
-      return el;
-    };
     // Une ligne entière vue de loin ne garde que ses terminus.
     const ends = new Set([wanted[0], wanted.at(-1)]);
     const kept = new Set(keep?.map((i) => network.stops[i]));
@@ -157,7 +163,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
         const old = shown.get(s);
         if (now.has(s)) {
           if (old) continue;
-          const mark = new StopSign([s.lat, s.lon], { renderer }).bindPopup(() => popup(s), { offset: [0, -22], ...clear });
+          let el: HTMLElement | undefined;
+          const mark = new StopSign([s.lat, s.lon], { renderer }).bindPopup(() => (el ??= L.DomUtil.create("div", "stop-popup")), { offset: [0, -22], minWidth: 250, ...margins, maxWidth: 250 });
+          mark.on("popupopen", (e) => setCard({ stop: s, el: el!, popup: e.popup }));
+          mark.on("popupclose", () => setCard((c) => (c?.el === el ? undefined : c)));
           shown.set(s, mark.addTo(layer));
         } else if (old && !old.isPopupOpen()) { layer.removeLayer(old); shown.delete(s); }
       }
@@ -166,10 +175,10 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     m.on("zoomend", draw);
     let alive = true;
     signReady().then(() => { if (alive) shown.forEach((mark) => mark.redraw()); });
-    const target = focus && opened.current !== focus && network.stops.find((s) => s.slug === focus);
-    if (target) { opened.current = focus; m.setView([target.lat, target.lon], 17, { animate: false }); shown.get(target)?.openPopup(); }
+    const target = focus && opened.current !== `${focus} ${turn}` && network.stops.find((s) => s.slug === focus);
+    if (target) { opened.current = `${focus} ${turn}`; m.setView([target.lat, target.lon], 17, { animate: false }); shown.get(target)?.openPopup(); }
     return () => { alive = false; m.off("zoomend", draw); layer.remove(); renderer.remove(); };
-  }, [network, visible, keep, focus, router]);
+  }, [network, visible, keep, focus, turn]);
 
   useEffect(() => {
     const m = map.current!;
@@ -191,6 +200,34 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     return () => { layer.remove(); };
   }, [lines, goal]);
 
+  // Ligne choisie : son tracé, en entier à l'écran.
+  useEffect(() => {
+    if (line === undefined) return;
+    map.current!.closePopup();
+    setSelected(undefined);
+    setGoing(undefined);
+  }, [line]);
+  useEffect(() => {
+    if (!route) return;
+    const m = map.current!;
+    centred.current = true;
+    const layer = L.layerGroup([
+      ...route.paths.map((p) => L.polyline(p, { color: "#04262c", weight: 9, opacity: 0.55, interactive: false })),
+      ...route.paths.map((p) => L.polyline(p, { color: route.color, weight: 5, interactive: false })),
+    ]).addTo(m);
+    m.fitBounds(L.latLngBounds(route.paths.flat()), { paddingTopLeft: [32, 132], paddingBottomRight: [32, 32] });
+    return () => { layer.remove(); };
+  }, [route]);
+
+  useEffect(() => {
+    if (!place) return;
+    const m = map.current!;
+    const text = `<div class="stop-popup"><strong>${escape(place.name)}</strong><p><a data-app href="${escape(tripLink({ de: HERE, vers: place.id }))}">Y aller</a></p></div>`;
+    m.setView([place.lat, place.lon], 17, { animate: false });
+    const marker = L.marker([place.lat, place.lon], { icon: placeIcon, zIndexOffset: 500, alt: place.name }).bindPopup(text, margins).addTo(m).openPopup();
+    return () => { marker.remove(); };
+  }, [place, turn]);
+
   const all = useMemo(() => (live.rt ? buses(network, live.rt, now, paths) : []), [network, live.rt, now, paths]);
   const filter = useRef(show);
   filter.current = show;
@@ -201,7 +238,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
     const known = markers.current;
     const place = () => {
       const view = m.getBounds().pad(0.15);
-      const list = all.filter((b) => (!filter.current || filter.current(b)) && view.contains([b.lat, b.lon]));
+      const list = all.filter((b) => (line === undefined || b.line === line) && (!filter.current || filter.current(b)) && view.contains([b.lat, b.lon]));
       const seen = new Set(list.map((b) => b.id));
       for (const [id, marker] of known) if (!seen.has(id)) { marker.remove(); known.delete(id); }
       for (const b of list) {
@@ -215,14 +252,14 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
           continue;
         }
         const marker = L.marker([b.lat, b.lon], { icon: busIcon(l), zIndexOffset: 1000, alt: `Bus ligne ${l.short}`, title: `Bus ligne ${l.short}` });
-        known.set(b.id, marker.bindPopup(text, clear).on("click", () => setSelected(b.id)).addTo(m));
+        known.set(b.id, marker.bindPopup(text, margins).on("click", () => setSelected(b.id)).addTo(m));
         steer(marker, b);
       }
     };
     place();
     m.on("moveend", place);
     return () => { m.off("moveend", place); };
-  }, [all, network]);
+  }, [all, network, line]);
 
   const target = follow ? all.find((b) => b.trip === follow) : undefined;
   useEffect(() => {
@@ -270,7 +307,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       if (!slug || !at) continue;
       const text = `<div class="stop-popup"><strong>${anchorNames[key]}</strong><span>${escape(nameOf(network, slug) ?? "")}</span><p><a data-app href="${escape(tripLink({ de: HERE, vers: slug }))}">Y aller</a><a data-app href="${ANCHORS}">Modifier</a></p></div>`;
       // Au-dessus des arrêts, sous les bus.
-      L.marker([at.lat, at.lon], { icon: anchorIcon(key), zIndexOffset: 500, alt: anchorNames[key], title: anchorNames[key] }).bindPopup(text, clear).addTo(layer);
+      L.marker([at.lat, at.lon], { icon: anchorIcon(key), zIndexOffset: 500, alt: anchorNames[key], title: anchorNames[key] }).bindPopup(text, margins).addTo(layer);
     }
     return () => { layer.remove(); };
   }, [anchors, network, lines]);
@@ -303,6 +340,8 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   return (
     <div className="map-box">
       <div className="map" ref={box} />
+      {children}
+      {card && createPortal(<StopCard key={card.stop.slug} stop={card.stop} network={network} now={now} live={live} resized={() => card.popup.update()} />, card.el)}
       <button className="button locate" onClick={() => { centred.current = false; setLoose(true); setAsked(true); position.locate(); }} disabled={asked && position.busy} aria-label="Me localiser sur la carte" title="Me localiser">
         <Icon name="locate" />
       </button>

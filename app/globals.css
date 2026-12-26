@@ -298,14 +298,28 @@ input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 .alone { display: grid; gap: .75rem; }
 .alone .map { height: clamp(16rem, 100dvh - 32rem, 34rem); }
 main.wide { max-width: none; padding: 0; gap: 0; }
-.wide .map { height: calc(100dvh - 12.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)); border-radius: 0; }
-.wide .map-note { padding: .5rem 1rem; }
+.wide .map { height: calc(100dvh - 7.6rem - env(safe-area-inset-bottom) - env(safe-area-inset-top)); border-radius: 0; }
 .wide > .notice { margin: 1rem; }
-@media (min-width: 48rem) { .wide .map { height: calc(100dvh - 6.75rem); } }
+@media (min-width: 48rem) { .wide .map { height: calc(100dvh - 3.8rem); } }
 @media (max-width: 47.99rem) { main.wide { padding-bottom: 0; } }
 /* Leaflet donne le focus à la carte dès qu'on la touche. */
 .map:focus-visible { outline: none; }
 .locate { position: absolute; right: .75rem; bottom: 2rem; z-index: 1000; padding: 0; width: 2.75rem; display: grid; place-items: center; }
+/* Recherche et lignes, posées en haut de la carte. */
+.map-tools { position: absolute; inset: .75rem 0 auto; z-index: 1001; display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); pointer-events: none; }
+.map-tools > * { pointer-events: auto; }
+.map-search { position: relative; margin: 0 .75rem; max-width: 30rem; }
+.map-search > svg { position: absolute; z-index: 1; left: 1rem; top: calc(50% - 11px); color: var(--link); pointer-events: none; }
+.map-search label { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.map-search input { width: 100%; min-height: 3rem; padding: .5rem 3rem; border: 0; border-radius: 2rem; background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px #0003; text-overflow: ellipsis; }
+.map-search .via { display: none; }
+.map-search > button { position: absolute; right: .1rem; top: .1rem; width: 2.8rem; height: 2.8rem; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.5rem; line-height: 1; }
+.line-filter { display: flex; gap: .4rem; padding: .15rem .75rem .4rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.line-filter::-webkit-scrollbar { display: none; }
+.line-filter button { flex: none; min-width: 2.75rem; height: 2.5rem; padding: 0 .6rem; border: 2px solid #fff; border-radius: .7rem; font-weight: 800; box-shadow: 0 1px 4px #0004; }
+.line-filter:has([aria-pressed="true"]) [aria-pressed="false"] { opacity: .5; }
+.map-tools > p { justify-self: start; margin: 0 .75rem 0 4rem; padding: .4rem .8rem; border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 4px #0003; font-size: .9375rem; }
+.wide .leaflet-top { top: 6.5rem; }
 .locate.places { bottom: 5.25rem; }
 .pin svg { display: block; filter: drop-shadow(0 1px 2px #0007); }
 /* Petit dessin, mais assez de place pour le doigt. */
@@ -319,7 +333,9 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .map-error { position: absolute; inset: auto 4.25rem 2rem .75rem; z-index: 1000; background: var(--surface); border-radius: .6rem; padding: .6rem .8rem; }
 /* Couche à part : le zoom la redimensionne sans la redessiner. */
 .leaflet-arrets-pane canvas { will-change: transform; }
-.leaflet-container { font: inherit; }
+.map.leaflet-container { font: inherit; }
+.map .leaflet-control-attribution { font-size: .75rem; }
+.map .leaflet-popup-content { margin: .8rem 1.1rem .8rem 1rem; }
 @media (prefers-color-scheme: dark) {
   .map.leaflet-container .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--rule); }
   .map.leaflet-container .leaflet-control-attribution { background: #06171bcc; color: var(--muted); }
@@ -330,7 +346,16 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .leaflet-popup-content { font-size: 1rem; line-height: 1.4; }
 .stop-popup { display: grid; gap: .4rem; }
 .leaflet-container .stop-popup p { margin: 0; display: flex; gap: 1rem; }
-.leaflet-container .stop-popup p a { color: #00525e; font-weight: 700; padding: .4rem 0; }
+/* Bulles aux couleurs de l'app, claires ou sombres. */
+.map .leaflet-popup-content-wrapper, .map .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
+.map .leaflet-popup-content-wrapper { box-shadow: 0 0 0 1px var(--rule), 0 3px 14px #0006; }
+.map.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.leaflet-container a.next-bus { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: .5rem; min-height: 2.25rem; color: inherit; text-decoration: none; }
+.next-bus > span:nth-child(2) { line-height: 1.25; overflow-wrap: anywhere; }
+.next-bus .wait { font-size: .875rem; }
+.next-bus .badge { min-width: 0; padding: .05rem .2rem; }
+.next-bus .wait b { font-size: 1.25rem; }
+.leaflet-container .stop-popup p a { color: var(--link); font-weight: 700; padding: .4rem 0; }
 /* Bus vu du dessus. Seul le dessin capte le doigt, pas le carré autour : les arrêts voisins restent accessibles. */
 .leaflet-container .bus { pointer-events: none; }
 .coach { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
@@ -343,7 +368,10 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 .coach .n4 { font-size: .5625rem; }
 .coach.still svg { display: none; }
 .coach.still b { pointer-events: auto; padding: .35rem .6rem; border: 2px solid #fff; border-radius: .5rem; background: var(--line); }
-.far .coach { transform: scale(.66); }
+/* De loin, une petite pastille remplace le bus : le centre-ville reste lisible. */
+.far .coach svg { display: none; }
+.far .coach b { position: relative; min-width: 1.45rem; padding: .2rem .25rem; border: 1.5px solid #fff; border-radius: 1rem; background: var(--line); box-shadow: 0 1px 2px #0007; text-align: center; font-size: .6875rem; text-shadow: none; pointer-events: auto; cursor: pointer; }
+.far .coach b::after { content: ""; position: absolute; inset: -.6rem; }
 @media (prefers-reduced-motion: no-preference) {
   .map:not(.zooming) .bus { transition: transform 5s linear; }
   .coach svg { transition: transform .9s ease-in-out; }
