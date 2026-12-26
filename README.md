@@ -63,7 +63,7 @@ Vitaapp s'installe depuis le navigateur, sans passer par un magasin d'applicatio
 - **Aucun compte, aucune publicité, aucun traceur.**
 - Vos favoris, votre historique, Maison et Travail restent sur votre appareil. L'historique garde les quatre dernières consultations et s'efface d'un toucher. Votre dernière position y est aussi gardée, à une dizaine de mètres près, pour retrouver tout de suite les arrêts proches et votre point sur la carte.
 - Pour un itinéraire, le texte tapé, le départ et l'arrivée (votre position comprise, à une dizaine de mètres près) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.
-- Le fond de carte vient d'OpenStreetMap, qui reçoit la zone affichée.
+- Le fond de carte vient aussi de l'IGN, qui reçoit la zone affichée.
 
 ## Bon à savoir
 
@@ -74,7 +74,7 @@ Vitalis ne publie pas ses perturbations dans ses données ouvertes : pour les tr
 
 ## Pour les développeurs
 
-Next.js, React et Leaflet. Node 22 ou plus.
+Next.js, React, Leaflet et MapLibre. Node 22 ou plus.
 
 ```sh
 npm install
@@ -96,6 +96,7 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - `lib/positions.ts` : position des bus sur la carte, **estimée** le long de ces tracés d'après leurs heures en direct aux arrêts.
 - `lib/planner.ts` : itinéraires avec correspondances (algorithme RAPTOR), calculés sur l'appareil à partir de `planner.json`, direct compris. Trois bus au plus, circuits scolaires exclus, heure de départ ou d'arrivée. Marche estimée à vol d'oiseau + 30 %, puis reprise avec les vrais chemins.
 - `lib/walk.ts` : chemins à pied par les rues, demandés par le navigateur au service piéton de l'IGN (`data.geopf.fr`). Sans réponse, l'estimation reste.
+- `components/basemap.ts` : fond de carte clair ou sombre. Les tuiles vectorielles de l'IGN sont dessinées aux couleurs de l'app par MapLibre, sous les calques Leaflet ; sans WebGL, la carte IGN en images prend le relais.
 - `lib/ride.ts` : suivi d'un bus (`/bus`), de la montée à la descente, d'après les heures en direct de chaque arrêt de sa course.
 - `lib/places.ts` : lieux connus proposés dans l'itinéraire (gare, Futuroscope, CHU…), chacun relié à un arrêt. Un lieu dont l'arrêt disparaît des horaires n'est plus proposé.
 - `lib/address.ts` : recherche d'adresses de l'itinéraire, demandée par le navigateur au géocodage public de l'IGN (`data.geopf.fr`, sans clé), limitée à 40 km autour de Poitiers.
@@ -111,5 +112,5 @@ Derrière un proxy, Node a besoin de `NODE_USE_ENV_PROXY=1` pour `npm run data` 
 - Fichiers hébergés sur `data.grandpoitiers.fr`.
 - Le temps réel ne contient que les heures de passage : ni position GPS, ni alertes, ni courses supprimées observées. L'app sait lire ces informations si elles apparaissent.
 - Adresses : [Base Adresse Nationale](https://adresse.data.gouv.fr/).
-- Fond de carte : OpenStreetMap.
+- Fond de carte : [Plan IGN](https://geoservices.ign.fr/planign), licence ouverte Etalab 2.0.
 - Icônes : [Phosphor Icons](https://phosphoricons.com), licence MIT.

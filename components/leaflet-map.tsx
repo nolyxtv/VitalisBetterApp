@@ -1,6 +1,7 @@
 "use client";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import { dayKey } from "@/lib/schedule";
 import { buses, tripRoute, type Bus } from "@/lib/positions";
 import type { Network, Stop } from "@/lib/types";
 import { anchorIcon } from "./anchor-marker";
+import { addBasemap } from "./basemap";
 import { busIcon, steer } from "./bus-marker";
 import { Icon } from "./icons";
 import { signReady, StopSign } from "./stop-layer";
@@ -85,20 +87,13 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
   const [going, setGoing] = useState<AnchorKey>();
 
   useEffect(() => {
-    const m = L.map(box.current!, { scrollWheelZoom: !lines }).setView([46.5802, 0.3404], 15);
+    const m = L.map(box.current!, { scrollWheelZoom: !lines, maxZoom: 19 }).setView([46.5802, 0.3404], 15);
     // La carte du réseau s'ouvre là où on était, si c'est dans le secteur.
     const near = position.last;
     if (!lines && near && inArea(near)) m.setView([near.lat, near.lon], 16, { animate: false });
     map.current = m;
     m.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      // Pas de nouvelles tuiles au milieu d'un geste : la carte reste fluide et se précise à la fin.
-      updateWhenZooming: false,
-      updateWhenIdle: true,
-      keepBuffer: 4,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(m);
+    const stopBasemap = addBasemap(m);
     // Arrêts au-dessus des tracés, sous les bus.
     m.createPane("arrets").style.zIndex = "450";
     // Le glissement des bus est coupé pendant un zoom, sinon ils traversent la carte.
@@ -120,7 +115,7 @@ export default function LeafletMap({ network, live, now, lines, stops, show, foc
       go.current(a.getAttribute("href")!);
     }, true);
     const known = markers.current;
-    return () => { m.remove(); known.clear(); map.current = null; framed.current = false; opened.current = undefined; };
+    return () => { stopBasemap(); m.remove(); known.clear(); map.current = null; framed.current = false; opened.current = undefined; };
     // La carte n'est créée qu'une fois.
   }, []);
 

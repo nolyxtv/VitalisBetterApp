@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "data": "tsx scripts/build-data.ts",
     "dev": "next dev",
@@ -13,8 +15,10 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^5.24.2",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

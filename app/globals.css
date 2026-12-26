@@ -320,6 +320,11 @@ main.wide { max-width: none; padding: 0; gap: 0; }
 /* Couche à part : le zoom la redimensionne sans la redessiner. */
 .leaflet-arrets-pane canvas { will-change: transform; }
 .leaflet-container { font: inherit; }
+@media (prefers-color-scheme: dark) {
+  .map.leaflet-container .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--rule); }
+  .map.leaflet-container .leaflet-control-attribution { background: #06171bcc; color: var(--muted); }
+  .map.leaflet-container .leaflet-control-attribution a { color: var(--link); }
+}
 .leaflet-popup-content .button { margin-top: .5rem; }
 .under { display: block; font-weight: 400; }
 .leaflet-popup-content { font-size: 1rem; line-height: 1.4; }

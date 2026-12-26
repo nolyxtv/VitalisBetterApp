@@ -60,7 +60,7 @@ export function InfosPage() {
         <p>
           Données : <a href="https://transport.data.gouv.fr/datasets/mobilite-offre-de-transport-du-reseau-bus-gtfs-gtfs-rt" target="_blank" rel="noreferrer">Grand Poitiers Open Data, réseau urbain Vitalis</a>,
           sous licence <a href="https://opendatacommons.org/licenses/odbl/1.0/" target="_blank" rel="noreferrer">ODbL</a>.
-          {" Adresses : "}<a href="https://adresse.data.gouv.fr/" target="_blank" rel="noreferrer">Base Adresse Nationale</a>.
+          {" Adresses : "}<a href="https://adresse.data.gouv.fr/" target="_blank" rel="noreferrer">Base Adresse Nationale</a>. Fond de carte : <a href="https://geoservices.ign.fr/planign" target="_blank" rel="noreferrer">IGN</a>.
           {network && ` Horaires valables du ${frenchDate(network.from)} au ${frenchDate(network.to)}.`}
         </p>
         <p>Vos favoris, votre historique, Maison et Travail restent sur cet appareil. Votre position sert à trouver les arrêts proches et à vous situer sur la carte ; la dernière y est aussi gardée, à une dizaine de mètres près. Pour un itinéraire, le texte tapé, le départ et l'arrivée (à une dizaine de mètres près, votre position comprise) sont transmis au service public de l'IGN, qui trouve les adresses et les chemins à pied.</p>
